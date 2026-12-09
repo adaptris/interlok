@@ -6,11 +6,11 @@ import java.util.List;
 import javax.validation.constraints.NotBlank;
 
 import org.eclipse.jetty.security.Authenticator;
-import org.eclipse.jetty.security.ConstraintMapping;
-import org.eclipse.jetty.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintMapping;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
 import org.eclipse.jetty.security.LoginService;
 import org.eclipse.jetty.security.SecurityHandler;
-import org.eclipse.jetty.util.security.Constraint;
+import org.eclipse.jetty.security.Constraint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -80,10 +80,11 @@ public class ConfigurableKeySecurityHandler implements SecurityHandlerWrapper {
 
     log.debug("Created configurable key security handler");
 
-    Constraint constraint = new Constraint();
-    constraint.setName(authenticator.getAuthMethod());
-    constraint.setRoles(new String[] { ROLE_NAME });
-    constraint.setAuthenticate(true);
+    Constraint constraint = Constraint.from(
+        authenticator.getAuthenticationType(),
+        Constraint.Authorization.SPECIFIC_ROLE,
+        ROLE_NAME);
+    securityHandler.addKnownRole(ROLE_NAME);
 
     for (String path : getPaths()) {
       ConstraintMapping constraintMapping = new ConstraintMapping();

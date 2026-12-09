@@ -15,7 +15,7 @@
 package com.adaptris.core.management.webserver;
 
 import java.util.HashMap;
-import javax.servlet.Servlet;
+import jakarta.servlet.Servlet;
 
 /**
  * Interface for webserver deployment management.

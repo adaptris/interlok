@@ -2,6 +2,7 @@ package com.adaptris.core.http.jetty;
 
 import org.eclipse.jetty.security.HashLoginService;
 import org.eclipse.jetty.security.LoginService;
+import org.eclipse.jetty.util.resource.ResourceFactory;
 
 import com.adaptris.annotation.ComponentProfile;
 import com.adaptris.annotation.DisplayOrder;
@@ -64,7 +65,9 @@ public class HashLoginServiceFactory extends LoginServiceFactoryImpl {
 
   @Override
   public LoginService retrieveLoginService() throws Exception {
-    HashLoginService loginService = new HashLoginService(getUserRealm(), validateFilename());
+    HashLoginService loginService = new HashLoginService(
+        getUserRealm(),
+        ResourceFactory.root().newResource(validateFilename()));
     loginService.setHotReload(true);
     return new LoginServiceProxy().withLoginService(loginService);
   }

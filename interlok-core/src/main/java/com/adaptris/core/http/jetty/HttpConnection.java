@@ -29,7 +29,7 @@ import org.eclipse.jetty.server.HttpConnectionFactory;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
-import org.eclipse.jetty.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
 
 import com.adaptris.annotation.AdapterComponent;
 import com.adaptris.annotation.AdvancedConfig;
@@ -400,17 +400,13 @@ public class HttpConnection extends JettyConnection {
     return server;
   }
 
-  @Override
   Handler createHandler(ServletContextHandler context) throws Exception {
-    ContextHandlerCollection handlerCollection = new ContextHandlerCollection();
-    Handler result = handlerCollection;
-    handlerCollection.addHandler(context);
     if (getSecurityHandler() != null) {
       SecurityHandler sh = getSecurityHandler().createSecurityHandler();
-      sh.setHandler(handlerCollection);
-      result = sh;
+      sh.setHandler(context);
+      return sh;
     }
-    return result;
+    return context;
   }
 
   protected ServerConnector configure(ServerConnector connector) throws Exception {

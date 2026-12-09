@@ -27,23 +27,22 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.servlet.Servlet;
+import jakarta.servlet.Servlet;
 
-import org.eclipse.jetty.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
 import org.eclipse.jetty.security.SecurityHandler;
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.handler.AbstractHandlerContainer;
 import org.eclipse.jetty.server.handler.ContextHandler;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
-import org.eclipse.jetty.server.handler.HandlerCollection;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.servlet.ServletHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
-import org.eclipse.jetty.servlet.ServletMapping;
-import org.eclipse.jetty.webapp.Configuration;
-import org.eclipse.jetty.webapp.WebAppContext;
-import org.eclipse.jetty.webapp.WebXmlConfiguration;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHolder;
+import org.eclipse.jetty.ee10.servlet.ServletMapping;
+import org.eclipse.jetty.ee10.webapp.Configuration;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
+import org.eclipse.jetty.ee10.webapp.WebXmlConfiguration;
 
 import com.adaptris.interlok.util.Args;
 
@@ -362,12 +361,14 @@ public final class JettyServerManager implements ServerManager {
     return true;
   }
 
-  private void reconfigureWar(WebAppContext rootWar, ServletHolder servlet, Map<String, Object> props) throws Exception {
+    private void reconfigureWar(WebAppContext rootWar, ServletHolder servlet, Map<String, Object> props) throws Exception {
     // Have to stop the WAR before we can reconfigure the security handler, not true if we just want
     // to add a new servlet; but it's probably good practice to.
     rootWar.stop();
     rootWar.setThrowUnavailableOnStartupException(THROW_UNAVAILABLE_ON_START);
     String pathSpec = (String) props.get(CONTEXT_PATH);
+    log.info("JettyServerManager: reconfigureWar context={} servlet={} path={} war={}",
+        rootWar.getContextPath(), servlet, pathSpec, rootWar.getWar());
     log.trace("Adding servlet to existing ROOT WebAppContext against {}", pathSpec);
     rootWar.addServlet(servlet, pathSpec);
     SecurityHandlerWrapper w = (SecurityHandlerWrapper) props.get(SECURITY_CONSTRAINTS);
@@ -377,7 +378,7 @@ public final class JettyServerManager implements ServerManager {
     // It seems that we need to add the class loader to load jetty classes.
     rootWar.setClassLoader(getClass().getClassLoader());
     rootWar.start();
-  }
+    }
 
   private WebAppContext findRootContext(Server server, boolean create) throws Exception {
     WebAppContext root = rootContextFromHandler(server.getHandler());
@@ -385,7 +386,8 @@ public final class JettyServerManager implements ServerManager {
       log.trace("No ROOT WebAppContext, creating one");
       root = new WebAppContext();
       root.setContextPath("/");
-      root.setSecurityHandler(defaultSecurityStub());
+      // Let WebAppContext use its normal security handler. The legacy null authenticator stub
+      // is not compatible with Jetty 12 and can produce a 503 for otherwise valid requests.
       URL defaultsURL = findDefaultDescriptorXML();
       log.trace("Using default descriptor [{}]", defaultsURL);
       root.setDefaultsDescriptor(defaultsURL.toString());
@@ -403,26 +405,27 @@ public final class JettyServerManager implements ServerManager {
     return root;
   }
 
-  // Will be reconfigured as required, in the absence of explicit config
-  // 9.4.44.v20210927 causes JASPI to come into play which ultimately causes
-  // a NPE because not everything required by jaspi is in play...
-  // This is related to javaee / java.auth.security.message
-  // c.f. SecurityHandler#doStart() -> and the section about
-  // getKnownAuthenticatorFactories()...
-  static SecurityHandler defaultSecurityStub() {
-    ConstraintSecurityHandler defaultSecurity = new ConstraintSecurityHandler();
-    defaultSecurity.setAuthenticatorFactory((server, context, configuration, identityService, loginService) -> null);
-    return defaultSecurity;
-  }
+    // Will be reconfigured as required, in the absence of explicit config
+    // 9.4.44.v20210927 causes JASPI to come into play which ultimately causes
+    // a NPE because not everything required by jaspi is in play...
+    // This is related to javaee / java.auth.security.message
+    // c.f. SecurityHandler#doStart() -> and the section about
+    // getKnownAuthenticatorFactories()...
 
-  private URL findDefaultDescriptorXML() {
+    private URL findDefaultDescriptorXML() {
     URL defaultsURL = getClass().getClassLoader().getResource(OVERRIDE_DESCRIPTOR_XML);
     // if null, then jetty-webdefault-failsafe.xml is used, which always exists in the jar file.
     if (defaultsURL == null) {
       defaultsURL = getClass().getClassLoader().getResource(DEFAULT_DESCRIPTOR_XML);
     }
     return defaultsURL;
-  }
+    }
+
+    static SecurityHandler defaultSecurityStub() {
+    ConstraintSecurityHandler defaultSecurity = new ConstraintSecurityHandler();
+    defaultSecurity.setAuthenticatorFactory((context, identityService, loginService) -> null);
+    return defaultSecurity;
+    }
 
   private WebAppContext rootContextFromHandler(Handler parent) {
     if (parent == null) {
@@ -434,8 +437,8 @@ public final class JettyServerManager implements ServerManager {
       if ("/".equals(ctx.getContextPath())) {
         result = ctx;
       }
-    } else if (parent instanceof HandlerCollection) {
-      Handler[] children = ((HandlerCollection) parent).getChildHandlers();
+    } else if (parent instanceof Handler.Collection) {
+      Handler[] children = ((Handler.Collection) parent).getDescendants().toArray(new Handler[0]);
       for (Handler child : children) {
         result = rootContextFromHandler(child);
         if (result != null) {
@@ -453,8 +456,8 @@ public final class JettyServerManager implements ServerManager {
     }
     if (parent instanceof ContextHandlerCollection) {
       result = (ContextHandlerCollection) parent;
-    } else if (parent instanceof HandlerCollection) {
-      Handler[] children = ((HandlerCollection) parent).getChildHandlers();
+    } else if (parent instanceof Handler.Collection) {
+      Handler[] children = ((Handler.Collection) parent).getDescendants().toArray(new Handler[0]);;
       for (Handler child : children) {
         result = firstContextHandler(child);
         if (result != null) {
@@ -507,9 +510,9 @@ public final class JettyServerManager implements ServerManager {
   }
 
   private boolean destroyContext(String contextPath, Handler handler) throws Exception {
-    if (handler instanceof HandlerCollection) {
-      HandlerCollection hc = (HandlerCollection) handler;
-      Handler[] childHandlers = hc.getChildHandlers();
+    if (handler instanceof Handler.Collection) {
+      Handler.Collection hc = (Handler.Collection) handler;
+      Handler[] childHandlers = hc.getDescendants().toArray(new Handler[0]);
       for (Handler childHandler : childHandlers) {
         boolean contextDestroyed = destroyContext(contextPath, childHandler);
         if (contextDestroyed) {
@@ -518,7 +521,7 @@ public final class JettyServerManager implements ServerManager {
       }
     } else if (handler instanceof SecurityHandler) {
       SecurityHandler sh = (SecurityHandler) handler;
-      Handler[] childHandlers = sh.getChildHandlersByClass(HandlerCollection.class);
+      Handler[] childHandlers = sh.getDescendants(Handler.Collection.class).toArray(new Handler[0]);
       for (Handler childHandler : childHandlers) {
         destroyContext(contextPath, childHandler);
       }
@@ -549,7 +552,7 @@ public final class JettyServerManager implements ServerManager {
     }
   }
 
-  private void removeQuietly(HandlerCollection parent, Handler child) {
+  private void removeQuietly(Handler.Collection parent, Handler child) {
     try {
       parent.removeHandler(child);
     } catch (Exception e) {
@@ -571,7 +574,7 @@ public final class JettyServerManager implements ServerManager {
     }
     if (handler instanceof AbstractHandlerContainer) {
       AbstractHandlerContainer ahc = (AbstractHandlerContainer) handler;
-      Handler[] childHandlers = ahc.getChildHandlers();
+      Handler[] childHandlers = ahc.getDescendants().toArray(new Handler[0]);
       for (Handler childHandler : childHandlers) {
         manageHandler(contextPath, start, childHandler);
       }

@@ -69,6 +69,7 @@ sonar {
 }
 
 allprojects {
+
   tasks.withType(Jar) {
     metaInf {
       from ("$rootDir") {

@@ -27,35 +27,38 @@ dependencies {
   api "org.slf4j:slf4j-api"
   api "javax.servlet:javax.servlet-api"
 
-  api "org.eclipse.jetty:jetty-alpn-client"
-  api "org.eclipse.jetty:jetty-alpn-java-client"
-  api "org.eclipse.jetty:jetty-alpn-server"
-  api "org.eclipse.jetty:jetty-alpn-java-server"
-  api "org.eclipse.jetty:jetty-annotations"
-  api "org.eclipse.jetty:jetty-client"
-  api "org.eclipse.jetty:jetty-deploy"
-  api "org.eclipse.jetty:jetty-http" // implicit dependency
-  api "org.eclipse.jetty:jetty-io" // implicit dependency
-  api "org.eclipse.jetty:jetty-jaspi"
-  api "org.eclipse.jetty:jetty-jmx"
-  api "org.eclipse.jetty:jetty-jndi"
-  api "org.eclipse.jetty:jetty-plus"
-  api "org.eclipse.jetty:jetty-quickstart"
-  api "org.eclipse.jetty:jetty-rewrite"
-  api "org.eclipse.jetty:jetty-security" // implicit dependency
-  api "org.eclipse.jetty:jetty-server" // implicit dependency
-  api "org.eclipse.jetty:jetty-servlet"
-  api "org.eclipse.jetty:jetty-servlets"
-  api "org.eclipse.jetty:jetty-util-ajax"
-  api "org.eclipse.jetty:jetty-util" // implicit dependency
-  api "org.eclipse.jetty:jetty-webapp"
-  api "org.eclipse.jetty:jetty-xml"
-  api "org.eclipse.jetty.http2:http2-hpack" // implicit dependency
-  api "org.eclipse.jetty.http2:http2-common"
-  api "org.eclipse.jetty.http2:http2-server"
-  api "org.eclipse.jetty.http2:http2-client"
-  api "org.eclipse.jetty.websocket:websocket-javax-server"
-  api "org.eclipse.jetty.websocket:websocket-javax-client"
+  api "org.eclipse.jetty:jetty-alpn-client:12.1.16"
+  api "org.eclipse.jetty:jetty-alpn-java-client:12.1.16"
+  api "org.eclipse.jetty:jetty-alpn-server:12.1.16"
+  api "org.eclipse.jetty:jetty-alpn-java-server:12.1.16"
+  api "org.eclipse.jetty:jetty-client:12.1.16"
+  api "org.eclipse.jetty:jetty-deploy:12.1.16"
+  api "org.eclipse.jetty:jetty-http:12.1.16" // implicit dependency
+  api "org.eclipse.jetty:jetty-io:12.1.16" // implicit dependency
+  api "org.eclipse.jetty:jetty-jmx:12.1.16"
+  api "org.eclipse.jetty:jetty-jndi:12.1.16"
+  api "org.eclipse.jetty:jetty-rewrite:12.1.16"
+  api "org.eclipse.jetty:jetty-security:12.1.16" // implicit dependency
+  api "org.eclipse.jetty:jetty-server:12.1.16" // implicit dependency
+  api "org.eclipse.jetty:jetty-util-ajax:12.1.16"
+  api "org.eclipse.jetty:jetty-util:12.1.16" // implicit dependency
+  api "org.eclipse.jetty:jetty-xml:12.1.16"
+  api "org.eclipse.jetty.http2:jetty-http2-hpack:12.1.16"     // implicit dependency
+  api "org.eclipse.jetty.http2:jetty-http2-common:12.1.16"
+  api "org.eclipse.jetty.http2:jetty-http2-server:12.1.16"
+  api "org.eclipse.jetty.http2:jetty-http2-client:12.1.16"
+
+  api "org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.16"      // was jetty-servlet
+  api "org.eclipse.jetty.ee10:jetty-ee10-servlets:12.1.16"     // was jetty-servlets
+  api "org.eclipse.jetty.ee10:jetty-ee10-webapp:12.1.16"       // was jetty-webapp
+  api "org.eclipse.jetty.ee10:jetty-ee10-annotations:12.1.16"  // was jetty-annotations
+  api "org.eclipse.jetty.ee10:jetty-ee10-plus:12.1.16"         // was jetty-plus
+  api "org.eclipse.jetty.ee10:jetty-ee10-quickstart:12.1.16"   // was jetty-quickstart (verify)
+  api "org.eclipse.jetty.ee10:jetty-ee10-jaspi:12.1.16"
+
+  // WebSocket (javax variants no longer exist)
+  api "org.eclipse.jetty.ee10.websocket:jetty-ee10-websocket-jakarta-server:12.1.16"  // was websocket-javax-server
+  api "org.eclipse.jetty.ee10.websocket:jetty-ee10-websocket-jakarta-client:12.1.16"  // was websocket-javax-client
 
   implementation "org.apache.logging.log4j:log4j-api"
   implementation "org.apache.logging.log4j:log4j-core"

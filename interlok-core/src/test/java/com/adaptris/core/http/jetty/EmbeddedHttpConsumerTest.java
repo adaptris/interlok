@@ -26,7 +26,6 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import org.eclipse.jetty.util.security.Constraint;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -152,7 +151,7 @@ public class EmbeddedHttpConsumerTest extends HttpConsumerExample {
     securityConstraint.setMustAuthenticate(true);
     securityConstraint.setRoles("user");
     securityConstraint.setPaths(Arrays.asList("/"));
-    securityConstraint.setConstraintName(Constraint.__BASIC_AUTH);
+    securityConstraint.setConstraintName("BASIC");
 
     csh.setSecurityConstraints(Arrays.asList(securityConstraint));
 

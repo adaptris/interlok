@@ -24,6 +24,7 @@ import java.util.Properties;
 
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.util.resource.Resource;
+import org.eclipse.jetty.util.resource.ResourceFactory;
 import org.eclipse.jetty.xml.XmlConfiguration;
 
 import com.adaptris.interlok.util.Args;
@@ -66,6 +67,6 @@ class FromXmlConfig extends ServerBuilder {
     String jettyConfigUrl = Args.notBlank(getConfigItem(WEB_SERVER_CONFIG_FILE_NAME_CGF_KEY), WEB_SERVER_CONFIG_FILE_NAME_CGF_KEY);
     final URL url = ResourceLocator.toURL(jettyConfigUrl);
     log.trace("Connecting to configured URL {}", url.toString());
-    return Resource.newResource(url);
+      return ResourceFactory.root().newResource(url.toURI());
   }
 }

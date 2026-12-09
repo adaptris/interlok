@@ -1,14 +1,17 @@
 package com.adaptris.core.http.jetty;
 
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import javax.servlet.ServletRequest;
+import jakarta.servlet.ServletRequest;
 
 import org.eclipse.jetty.security.RolePrincipal;
 import org.eclipse.jetty.security.HashLoginService;
 import org.eclipse.jetty.security.IdentityService;
 import org.eclipse.jetty.security.LoginService;
-import org.eclipse.jetty.server.UserIdentity;
+import org.eclipse.jetty.security.UserIdentity;
+import org.eclipse.jetty.server.Request;
+import org.eclipse.jetty.server.Session;
 import org.eclipse.jetty.util.component.ContainerLifeCycle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,11 +46,13 @@ public class LoginServiceProxy extends ContainerLifeCycle implements LoginServic
     return wrappedLoginService.getName();
   }
 
+  // Jetty 12 signature: login(String username, Object credentials, Request request, Function<Boolean, Session> session)
   @Override
-  public UserIdentity login(String username, Object credentials, ServletRequest request) {
-    UserIdentity id = wrappedLoginService.login(username, credentials, request);
+  public UserIdentity login(String username, Object credentials, Request request,
+      Function<Boolean, Session> session) {
+    UserIdentity id = wrappedLoginService.login(username, credentials, request, session);
     if (id != null) {
-      // Get the roles and add them to the ServletRequest as an attribute.
+      // Get the roles and add them to the Request as an attribute.
       String roles =
           id.getSubject().getPrincipals(RolePrincipal.class).stream().map(e -> e.getName()).collect(Collectors.joining(","));
       log.trace("Found roles : {}", roles);

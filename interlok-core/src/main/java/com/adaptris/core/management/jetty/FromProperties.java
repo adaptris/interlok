@@ -17,18 +17,18 @@ package com.adaptris.core.management.jetty;
 
 import static com.adaptris.core.management.jetty.JettyServerComponent.DEFAULT_JETTY_PORT;
 
+import java.nio.file.Path;
 import java.util.Properties;
 
-import org.eclipse.jetty.deploy.DeploymentManager;
-import org.eclipse.jetty.deploy.providers.WebAppProvider;
+import org.eclipse.jetty.deploy.ContextHandlerFactory;
+import org.eclipse.jetty.deploy.Deployer;
+import org.eclipse.jetty.deploy.DeploymentScanner;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
 import org.eclipse.jetty.http.HttpCompliance;
-import org.eclipse.jetty.server.HttpConfiguration;
-import org.eclipse.jetty.server.HttpConnectionFactory;
-import org.eclipse.jetty.server.Server;
-import org.eclipse.jetty.server.ServerConnector;
+import org.eclipse.jetty.server.*;
+import org.eclipse.jetty.server.handler.ContextHandler;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.server.handler.DefaultHandler;
-import org.eclipse.jetty.server.handler.HandlerCollection;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
 import org.eclipse.jetty.util.thread.ThreadPool;
 
@@ -51,10 +51,9 @@ final class FromProperties extends ServerBuilder {
     server.addConnector(createConnector(server));
 
     // Setting up handler collection
-    final HandlerCollection handlerCollection = new HandlerCollection();
     final ContextHandlerCollection contextHandlerCollection = new ContextHandlerCollection();
-    handlerCollection.addHandler(contextHandlerCollection);
-    handlerCollection.addHandler(new DefaultHandler());
+    final Handler.Sequence handlerCollection =
+        new Handler.Sequence(contextHandlerCollection, new DefaultHandler());
 
     server.setHandler(handlerCollection);
     addDeploymentManager(server, contextHandlerCollection);
@@ -65,14 +64,37 @@ final class FromProperties extends ServerBuilder {
   private void addDeploymentManager(final Server server, final ContextHandlerCollection ctx) {
     final String jettyWebappBase = getConfigItem(WEB_SERVER_WEBAPP_URL_CFG_KEY);
     if (jettyWebappBase != null) {
-      final DeploymentManager deploymentManager = new DeploymentManager();
-      deploymentManager.setContexts(ctx);
-      final WebAppProvider webAppProvider = new WebAppProvider();
-      webAppProvider.setMonitoredDirName(jettyWebappBase);
-      webAppProvider.setExtractWars(true);
-      webAppProvider.setScanInterval(60);
-      deploymentManager.addAppProvider(webAppProvider);
-      server.addBean(deploymentManager);
+      Deployer deployer = new Deployer() {
+        @Override
+        public void deploy(ContextHandler context) {
+          ctx.addHandler(context);
+        }
+
+        @Override
+        public void undeploy(ContextHandler context) {
+          ctx.removeHandler(context);
+        }
+      };
+
+      ContextHandlerFactory contextHandlerFactory =
+          (environmentServer, environment, path, configFiles, attributes) -> {
+            String fileName = path.getFileName().toString();
+            if (fileName.toLowerCase().endsWith(".war")) {
+              fileName = fileName.substring(0, fileName.length() - 4);
+            }
+
+            WebAppContext webAppContext = new WebAppContext();
+            webAppContext.setContextPath("/" + fileName);
+            webAppContext.setWar(path.toString());
+            webAppContext.setExtractWAR(true);
+            return webAppContext;
+          };
+
+      DeploymentScanner scanner =
+          new DeploymentScanner(server, deployer, contextHandlerFactory);
+      scanner.addWebappsDirectory(Path.of(jettyWebappBase));
+      scanner.setScanInterval(60);
+      server.addBean(scanner);
     }
   }
 
@@ -114,12 +136,8 @@ final class FromProperties extends ServerBuilder {
     httpConfig.setSendDateHeader(true);
     httpConfig.setSendServerVersion(true);
     httpConfig.setHeaderCacheSize(512);
-    httpConfig.setDelayDispatchUntilContent(true);
     httpConfig.setMaxErrorDispatches(10);
     // httpConfig.setBlockingTimeout(-1);
-    httpConfig.setMinRequestDataRate(-1);
-    httpConfig.setMinResponseDataRate(-1);
-    httpConfig.setPersistentConnectionsEnabled(true);
     return httpConfig;
   }
 

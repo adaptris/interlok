@@ -15,7 +15,7 @@
 */
 package com.adaptris.core.http.jetty;
 
-import javax.servlet.ServletRequest;
+import jakarta.servlet.ServletRequest;
 
 import org.eclipse.jetty.security.LoginService;
 

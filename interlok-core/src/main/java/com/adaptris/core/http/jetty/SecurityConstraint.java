@@ -22,7 +22,8 @@ import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.eclipse.jetty.util.security.Constraint;
+import org.eclipse.jetty.security.Authenticator;
+import org.eclipse.jetty.security.Constraint;
 import com.adaptris.annotation.AdvancedConfig;
 import com.adaptris.annotation.DisplayOrder;
 import com.adaptris.annotation.InputFieldDefault;
@@ -53,7 +54,7 @@ public class SecurityConstraint {
   @InputFieldDefault(value = "true")
   @AdvancedConfig
   private Boolean mustAuthenticate;
-  @InputFieldDefault(value = Constraint.__BASIC_AUTH)
+  @InputFieldDefault(value = Authenticator.BASIC_AUTH)
   @AdvancedConfig
   private String constraintName;
   @NotNull
@@ -109,7 +110,7 @@ public class SecurityConstraint {
   }
 
   public String constraintName() {
-    return StringUtils.defaultIfBlank(getConstraintName(), Constraint.__BASIC_AUTH);
+    return StringUtils.defaultIfBlank(getConstraintName(), Authenticator.BASIC_AUTH);
   }
 
 

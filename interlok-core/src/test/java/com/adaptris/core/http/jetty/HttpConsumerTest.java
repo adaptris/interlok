@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import org.eclipse.jetty.util.security.Constraint;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -773,7 +772,7 @@ public class HttpConsumerTest extends HttpConsumerExample {
     SecurityConstraint securityConstraint = new SecurityConstraint();
     securityConstraint.setMustAuthenticate(true);
     securityConstraint.setRoles("user");
-    securityConstraint.setConstraintName(Constraint.__BASIC_AUTH);
+    securityConstraint.setConstraintName("BASIC");
     csh.setSecurityConstraints(Arrays.asList(securityConstraint));
     HttpConnection connection = createConnection(csh);
     MockMessageProducer mockProducer = new MockMessageProducer();
