@@ -419,9 +419,9 @@ public final class JettyServerManager implements ServerManager {
     // if null, then jetty-webdefault-failsafe.xml is used, which always exists in the jar file.
     if (defaultsURL == null) {
       defaultsURL = getClass().getClassLoader().getResource(DEFAULT_DESCRIPTOR_XML);
-  }
-    return defaultsURL;
     }
+    return defaultsURL;
+  }
 
   private WebAppContext rootContextFromHandler(Handler parent) {
     if (parent == null) {

@@ -46,7 +46,6 @@ public class LoginServiceProxy extends ContainerLifeCycle implements LoginServic
     return wrappedLoginService.getName();
   }
 
-  // Jetty 12 signature: login(String username, Object credentials, Request request, Function<Boolean, Session> session)
   @Override
   public UserIdentity login(String username, Object credentials, Request request,
       Function<Boolean, Session> session) {
