@@ -400,13 +400,17 @@ public class HttpConnection extends JettyConnection {
     return server;
   }
 
+  @Override
   Handler createHandler(ServletContextHandler context) throws Exception {
+    ContextHandlerCollection handlerCollection = new ContextHandlerCollection();
+    Handler result = handlerCollection;
+    handlerCollection.addHandler(context);
     if (getSecurityHandler() != null) {
       SecurityHandler sh = getSecurityHandler().createSecurityHandler();
-      sh.setHandler(context);
-      return sh;
+      sh.setHandler(handlerCollection);
+      result = sh;
     }
-    return context;
+    return result;
   }
 
   protected ServerConnector configure(ServerConnector connector) throws Exception {

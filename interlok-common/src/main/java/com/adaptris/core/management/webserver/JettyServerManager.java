@@ -409,9 +409,9 @@ public final class JettyServerManager implements ServerManager {
   // c.f. SecurityHandler#doStart() -> and the section about
   // getKnownAuthenticatorFactories()...
   static SecurityHandler defaultSecurityStub() {
-      ConstraintSecurityHandler defaultSecurity = new ConstraintSecurityHandler();
-      defaultSecurity.setAuthenticatorFactory((context, identityService, loginService) -> null);
-      return defaultSecurity;
+    ConstraintSecurityHandler defaultSecurity = new ConstraintSecurityHandler();
+    defaultSecurity.setAuthenticatorFactory((context, identityService, loginService) -> null);
+    return defaultSecurity;
   }
 
   private URL findDefaultDescriptorXML() {
@@ -419,7 +419,7 @@ public final class JettyServerManager implements ServerManager {
     // if null, then jetty-webdefault-failsafe.xml is used, which always exists in the jar file.
     if (defaultsURL == null) {
       defaultsURL = getClass().getClassLoader().getResource(DEFAULT_DESCRIPTOR_XML);
-    }
+  }
     return defaultsURL;
     }
 
