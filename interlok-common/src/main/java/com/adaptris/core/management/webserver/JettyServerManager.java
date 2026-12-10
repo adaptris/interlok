@@ -361,14 +361,12 @@ public final class JettyServerManager implements ServerManager {
     return true;
   }
 
-    private void reconfigureWar(WebAppContext rootWar, ServletHolder servlet, Map<String, Object> props) throws Exception {
+  private void reconfigureWar(WebAppContext rootWar, ServletHolder servlet, Map<String, Object> props) throws Exception {
     // Have to stop the WAR before we can reconfigure the security handler, not true if we just want
     // to add a new servlet; but it's probably good practice to.
     rootWar.stop();
     rootWar.setThrowUnavailableOnStartupException(THROW_UNAVAILABLE_ON_START);
     String pathSpec = (String) props.get(CONTEXT_PATH);
-    log.info("JettyServerManager: reconfigureWar context={} servlet={} path={} war={}",
-        rootWar.getContextPath(), servlet, pathSpec, rootWar.getWar());
     log.trace("Adding servlet to existing ROOT WebAppContext against {}", pathSpec);
     rootWar.addServlet(servlet, pathSpec);
     SecurityHandlerWrapper w = (SecurityHandlerWrapper) props.get(SECURITY_CONSTRAINTS);
@@ -378,7 +376,7 @@ public final class JettyServerManager implements ServerManager {
     // It seems that we need to add the class loader to load jetty classes.
     rootWar.setClassLoader(getClass().getClassLoader());
     rootWar.start();
-    }
+  }
 
   private WebAppContext findRootContext(Server server, boolean create) throws Exception {
     WebAppContext root = rootContextFromHandler(server.getHandler());
@@ -386,8 +384,7 @@ public final class JettyServerManager implements ServerManager {
       log.trace("No ROOT WebAppContext, creating one");
       root = new WebAppContext();
       root.setContextPath("/");
-      // Let WebAppContext use its normal security handler. The legacy null authenticator stub
-      // is not compatible with Jetty 12 and can produce a 503 for otherwise valid requests.
+      root.setSecurityHandler(defaultSecurityStub());
       URL defaultsURL = findDefaultDescriptorXML();
       log.trace("Using default descriptor [{}]", defaultsURL);
       root.setDefaultsDescriptor(defaultsURL.toString());
@@ -405,26 +402,25 @@ public final class JettyServerManager implements ServerManager {
     return root;
   }
 
-    // Will be reconfigured as required, in the absence of explicit config
-    // 9.4.44.v20210927 causes JASPI to come into play which ultimately causes
-    // a NPE because not everything required by jaspi is in play...
-    // This is related to javaee / java.auth.security.message
-    // c.f. SecurityHandler#doStart() -> and the section about
-    // getKnownAuthenticatorFactories()...
+  // Will be reconfigured as required, in the absence of explicit config
+  // 9.4.44.v20210927 causes JASPI to come into play which ultimately causes
+  // a NPE because not everything required by jaspi is in play...
+  // This is related to javaee / java.auth.security.message
+  // c.f. SecurityHandler#doStart() -> and the section about
+  // getKnownAuthenticatorFactories()...
+  static SecurityHandler defaultSecurityStub() {
+      ConstraintSecurityHandler defaultSecurity = new ConstraintSecurityHandler();
+      defaultSecurity.setAuthenticatorFactory((context, identityService, loginService) -> null);
+      return defaultSecurity;
+  }
 
-    private URL findDefaultDescriptorXML() {
+  private URL findDefaultDescriptorXML() {
     URL defaultsURL = getClass().getClassLoader().getResource(OVERRIDE_DESCRIPTOR_XML);
     // if null, then jetty-webdefault-failsafe.xml is used, which always exists in the jar file.
     if (defaultsURL == null) {
       defaultsURL = getClass().getClassLoader().getResource(DEFAULT_DESCRIPTOR_XML);
     }
     return defaultsURL;
-    }
-
-    static SecurityHandler defaultSecurityStub() {
-    ConstraintSecurityHandler defaultSecurity = new ConstraintSecurityHandler();
-    defaultSecurity.setAuthenticatorFactory((context, identityService, loginService) -> null);
-    return defaultSecurity;
     }
 
   private WebAppContext rootContextFromHandler(Handler parent) {
