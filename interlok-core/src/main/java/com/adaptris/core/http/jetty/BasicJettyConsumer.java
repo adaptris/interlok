@@ -63,6 +63,7 @@ import com.adaptris.util.TimeInterval;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.Synchronized;
+import com.adaptris.core.StartedState;
 
 /**
  * This is the abstract class for all implementations that make use of Jetty to receive messages.
@@ -253,7 +254,10 @@ public abstract class BasicJettyConsumer extends AdaptrisMessageConsumerImp {
     catch (CoreException e) {
       log.warn("Could not remove servlet from jetty engine; Path=[{}]", loggingUrl, e);
     }
-  }
+    finally {
+      changeState(ClosedState.getInstance());
+    }
+    }
 
   /**
    *
@@ -381,6 +385,10 @@ public abstract class BasicJettyConsumer extends AdaptrisMessageConsumerImp {
 
     @Override
     protected void service(HttpServletRequest request, HttpServletResponse response) throws IOException, ServletException {
+      if (!StartedState.getInstance().equals(retrieveComponentState())) {
+        response.sendError(HttpURLConnection.HTTP_NOT_FOUND, "Not Found");
+        return;
+      }
       String oldName = renameThread();
       try {
         String method = request.getMethod().toUpperCase();

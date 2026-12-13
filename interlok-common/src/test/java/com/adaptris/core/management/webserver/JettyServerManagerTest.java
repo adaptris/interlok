@@ -133,7 +133,7 @@ public class JettyServerManagerTest {
       manager.addServer(key, server);
       DummyServlet jettyServlet = new DummyServlet();
       
-      HashMap<String, Object> properties = createProperties(key, null); 
+      HashMap<String, Object> properties = createProperties(uri, null);
       manager.addServlet(key, jettyServlet, properties);
       manager.startDeployment(key, uri);
       manager.stopDeployment(key,uri);
