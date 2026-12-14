@@ -106,7 +106,7 @@ dependencies {
     api "org.eclipse.jetty.ee10.websocket:jetty-ee10-websocket-jakarta-server:12.1.16"  // was websocket-javax-server
     api "org.eclipse.jetty.ee10.websocket:jetty-ee10-websocket-jakarta-client:12.1.16"  // was websocket-javax-client
 
-  api "javax.servlet:javax.servlet-api"
+  api "jakarta.servlet:jakarta.servlet-api"
   api "net.sf.joost:joost"
   api ("org.quartz-scheduler:quartz") {
     exclude group: "com.zaxxer", module: "HikariCP-java7"

@@ -153,7 +153,7 @@ public abstract class BasicJettyConsumer extends AdaptrisMessageConsumerImp {
    * @return an AdaptrisMessage instance.
    * @throws IOException
    * @throws ServletException
-   * @see HttpServlet#service(javax.servlet.ServletRequest, javax.servlet.ServletResponse)
+   * @see HttpServlet#service(jakarta.servlet.ServletRequest, jakarta.servlet.ServletResponse)
    */
   public abstract AdaptrisMessage createMessage(HttpServletRequest request, HttpServletResponse response)
       throws IOException, ServletException;

@@ -414,7 +414,7 @@ public final class JettyServerManager implements ServerManager {
       root.setClassLoader(getClass().getClassLoader());
       root.setSecurityHandler(defaultSecurityStub());
 
-      // Jetty 12 / EE10 must not load Jetty 10 javax.servlet webdefault descriptors.
+      // Jetty 12 / EE10 must not load Jetty 10 jakarta.servlet webdefault descriptors.
       // The EE10 WebAppContext supplies its own Servlet API configuration.
       // Set a temporary directory as the base resource for the dynamic EE10 WebAppContext.
       root.setBaseResource(ResourceFactory.root().newResource(Path.of(System.getProperty("java.io.tmpdir"))));
