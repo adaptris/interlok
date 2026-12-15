@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Properties;
 
 import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.util.resource.Resource;
 import org.eclipse.jetty.util.resource.ResourceFactory;
 import org.eclipse.jetty.xml.XmlConfiguration;
@@ -46,15 +47,24 @@ class FromXmlConfig extends ServerBuilder {
     super(initialConfig);
   }
 
-  @Override
-  protected Server build() throws Exception {
-    log.trace("Create Server from XML");
-    final XmlConfiguration xmlConfiguration = new XmlConfiguration(getJettyConfigResource());
-    Map<String, String> configProperties = mergeWithSystemProperties();
-    log.trace("Additional properties for XML Config {}", configProperties);
-    xmlConfiguration.getProperties().putAll(configProperties);
-    return (Server) xmlConfiguration.configure();
-  }
+    @Override
+    protected Server build() throws Exception {
+        log.trace("Create Server from XML");
+        final XmlConfiguration xmlConfiguration = new XmlConfiguration(getJettyConfigResource());
+        Map<String, String> configProperties = mergeWithSystemProperties();
+        log.trace("Additional properties for XML Config {}", configProperties);
+        xmlConfiguration.getProperties().putAll(configProperties);
+        final Server server = (Server) xmlConfiguration.configure();
+        // The XML no longer deploys webapps (the Jetty 10 DeploymentManager is gone), so start the scanner here.
+        final ContextHandlerCollection contexts =
+                (ContextHandlerCollection) xmlConfiguration.getIdMap().get("Contexts");
+        if (contexts != null) {
+            deployUi(server, contexts, getConfigItem(WEB_SERVER_WEBAPP_URL_CFG_KEY, "./webapps"));
+        } else {
+            log.warn("No 'Contexts' collection found in the Jetty XML; webapps will not be deployed");
+        }
+        return server;
+    }
 
   protected Map<String, String> mergeWithSystemProperties() {
     Map<String, String> result = asMap(getPropertySubset(System.getProperties(), JETTY_PREFIX));

@@ -106,6 +106,11 @@ dependencies {
     api "org.eclipse.jetty.ee10.websocket:jetty-ee10-websocket-jakarta-server:12.1.16"  // was websocket-javax-server
     api "org.eclipse.jetty.ee10.websocket:jetty-ee10-websocket-jakarta-client:12.1.16"  // was websocket-javax-client
 
+    // ee8 environment, needed to run the existing javax-based interlok.war
+    implementation "org.eclipse.jetty.ee8:jetty-ee8-webapp:12.1.16"
+    runtimeOnly "org.eclipse.jetty.ee8:jetty-ee8-plus:12.1.16"
+    runtimeOnly "org.eclipse.jetty.ee8:jetty-ee8-annotations:12.1.16"
+
   api "jakarta.servlet:jakarta.servlet-api"
   api "net.sf.joost:joost"
   api ("org.quartz-scheduler:quartz") {
