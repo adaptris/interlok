@@ -55,7 +55,6 @@ class FromXmlConfig extends ServerBuilder {
         log.trace("Additional properties for XML Config {}", configProperties);
         xmlConfiguration.getProperties().putAll(configProperties);
         final Server server = (Server) xmlConfiguration.configure();
-        // The XML no longer deploys webapps (the Jetty 10 DeploymentManager is gone), so start the scanner here.
         final ContextHandlerCollection contexts =
                 (ContextHandlerCollection) xmlConfiguration.getIdMap().get("Contexts");
         if (contexts != null) {
@@ -77,6 +76,6 @@ class FromXmlConfig extends ServerBuilder {
     String jettyConfigUrl = Args.notBlank(getConfigItem(WEB_SERVER_CONFIG_FILE_NAME_CGF_KEY), WEB_SERVER_CONFIG_FILE_NAME_CGF_KEY);
     final URL url = ResourceLocator.toURL(jettyConfigUrl);
     log.trace("Connecting to configured URL {}", url.toString());
-      return ResourceFactory.root().newResource(url.toURI());
+    return ResourceFactory.root().newResource(url.toURI());
   }
 }

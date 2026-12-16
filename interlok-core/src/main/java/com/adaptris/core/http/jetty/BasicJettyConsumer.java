@@ -257,7 +257,7 @@ public abstract class BasicJettyConsumer extends AdaptrisMessageConsumerImp {
     finally {
       changeState(ClosedState.getInstance());
     }
-    }
+  }
 
   /**
    *

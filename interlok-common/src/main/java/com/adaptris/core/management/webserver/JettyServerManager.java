@@ -46,9 +46,7 @@ import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee10.servlet.ServletHandler;
 import org.eclipse.jetty.ee10.servlet.ServletHolder;
 import org.eclipse.jetty.ee10.servlet.ServletMapping;
-import org.eclipse.jetty.ee10.webapp.Configuration;
 import org.eclipse.jetty.ee10.webapp.WebAppContext;
-import org.eclipse.jetty.ee10.webapp.WebXmlConfiguration;
 import org.eclipse.jetty.util.resource.ResourceFactory;
 
 import com.adaptris.interlok.util.Args;
@@ -374,37 +372,37 @@ public final class JettyServerManager implements ServerManager {
     return true;
   }
 
-      private void reconfigureWar(WebAppContext rootWar, ServletHolder servlet, Map<String, Object> props) throws Exception {
-        boolean wasStarted = rootWar.isStarted();
+  private void reconfigureWar(WebAppContext rootWar, ServletHolder servlet, Map<String, Object> props) throws Exception {
+    boolean wasStarted = rootWar.isStarted();
 
-        if (!wasStarted) {
-          rootWar.setThrowUnavailableOnStartupException(THROW_UNAVAILABLE_ON_START);
-          rootWar.setClassLoader(getClass().getClassLoader());
-        }
+    if (!wasStarted) {
+      rootWar.setThrowUnavailableOnStartupException(THROW_UNAVAILABLE_ON_START);
+      rootWar.setClassLoader(getClass().getClassLoader());
+    }
 
-        String pathSpec = (String) props.get(CONTEXT_PATH);
-        log.trace("Adding servlet to existing ROOT WebAppContext against {}", pathSpec);
-        rootWar.addServlet(servlet, pathSpec);
+    String pathSpec = (String) props.get(CONTEXT_PATH);
+    log.trace("Adding servlet to existing ROOT WebAppContext against {}", pathSpec);
+    rootWar.addServlet(servlet, pathSpec);
 
-        SecurityHandlerWrapper w = (SecurityHandlerWrapper) props.get(SECURITY_CONSTRAINTS);
-        if (w != null) {
-          rootWar.setSecurityHandler(w.createSecurityHandler());
-        }
+    SecurityHandlerWrapper w = (SecurityHandlerWrapper) props.get(SECURITY_CONSTRAINTS);
+    if (w != null) {
+      rootWar.setSecurityHandler(w.createSecurityHandler());
+    }
 
-        if (!wasStarted) {
-          rootWar.start();
-        }
+    if (!wasStarted) {
+      rootWar.start();
+    }
 
-        if (!rootWar.isStarted() || !rootWar.isAvailable()) {
-          Throwable unavailable = rootWar.getUnavailableException();
-          if (unavailable != null) {
-            throw new Exception("Jetty root WebAppContext is unavailable", unavailable);
-          }
-          throw new Exception("Jetty root WebAppContext did not start");
-        }
+    if (!rootWar.isStarted() || !rootWar.isAvailable()) {
+      Throwable unavailable = rootWar.getUnavailableException();
+      if (unavailable != null) {
+        throw new Exception("Jetty root WebAppContext is unavailable", unavailable);
       }
+      throw new Exception("Jetty root WebAppContext did not start");
+    }
+  }
 
-    private WebAppContext findRootContext(Server server, boolean create) throws Exception {
+  private WebAppContext findRootContext(Server server, boolean create) throws Exception {
     WebAppContext root = rootContextFromHandler(server.getHandler());
     if (root == null && create) {
       log.trace("No ROOT WebAppContext, creating one");

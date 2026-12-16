@@ -66,7 +66,6 @@ public abstract class ServerBuilder {
             }
         };
 
-        // interlok.war is javax-based, so it runs in the ee8 environment.
         ContextHandlerFactory factory = (srv, environment, path, configFiles, attributes) -> {
             String name = path.getFileName().toString();
             if (name.toLowerCase().endsWith(".war")) {
@@ -79,11 +78,9 @@ public abstract class ServerBuilder {
             return (ContextHandler) webapp.get();
         };
 
-        // Make sure the ee8 environment is registered before the scanner starts.
         Class.forName("org.eclipse.jetty.ee8.webapp.WebAppContext");
         log.info("Jetty environments: {}", org.eclipse.jetty.util.component.Environment.getAll());
 
-        // Let .war, .properties and .xml through, but not ROOT.*
         DeploymentScanner scanner = new DeploymentScanner(server, deployer,
                 (dir, fileName) -> {
                     String n = fileName.toLowerCase();

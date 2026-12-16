@@ -1,5 +1,6 @@
 package com.adaptris.core.http.jetty;
 
+import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jetty.security.AuthenticationState;
 import org.eclipse.jetty.security.ServerAuthException;
 import org.eclipse.jetty.security.UserIdentity;
@@ -38,13 +39,8 @@ class KeyAuthenticator extends LoginAuthenticator {
   }
 
   @Override
-  public AuthenticationState validateRequest(Request request, Response response, Callback callback)
-      throws ServerAuthException {
+  public AuthenticationState validateRequest(Request request, Response response, Callback callback) {
     String password = request.getHeaders().get(getHeaderName());
-
-    if (password == null) {
-      password = "";
-    }
 
     if (!isMandatory(request)) {
       return AuthenticationState.defer(this);
