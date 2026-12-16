@@ -13,7 +13,12 @@ import static org.mockito.Mockito.when;
 
 import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.net.URI;
 import java.net.URL;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 
@@ -21,8 +26,10 @@ import jakarta.servlet.http.HttpServlet;
 
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.server.handler.DefaultHandler;
+import org.eclipse.jetty.security.SecurityHandler;
 import org.eclipse.jetty.ee10.servlet.ServletHolder;
 import org.eclipse.jetty.ee10.webapp.WebAppContext;
 import org.junit.jupiter.api.Test;
@@ -221,6 +228,118 @@ public class JettyServerManagerTest {
         server.stop();
         server.destroy();
       }
+    }
+  }
+
+  @Test
+  public void testFindRootContextReplacesHandlerWithoutContextCollection() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = new Server();
+    server.setHandler(new DefaultHandler());
+    try {
+      Method findRootContext = JettyServerManager.class.getDeclaredMethod("findRootContext", Server.class, boolean.class);
+      findRootContext.setAccessible(true);
+      WebAppContext root = (WebAppContext) findRootContext.invoke(manager, server, true);
+
+      assertSame(root, server.getHandler());
+      assertEquals("/", root.getContextPath());
+    } finally {
+      server.destroy();
+    }
+  }
+
+  @Test
+  public void testStartDeploymentRestartsStoppedRootContext() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = JettyServerBuilder.build();
+    String serverId = "restart-root";
+    String path = "/restart";
+    try {
+      JettyServerBuilder.start(server);
+      manager.addServer(serverId, server);
+      manager.addServlet(serverId, new DummyServlet(), createProperties(path, null));
+      WebAppContext root = server.getContainedBeans(WebAppContext.class).iterator().next();
+
+      root.stop();
+      assertFalse(root.isStarted());
+      manager.startDeployment(serverId, path);
+      assertTrue(root.isStarted());
+    } finally {
+      JettyServerBuilder.destroy(server);
+    }
+  }
+
+  @Test
+  public void testUnmappedRequestReturnsNotFound() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = JettyServerBuilder.build();
+    String serverId = "unmapped-request";
+    try {
+      JettyServerBuilder.start(server);
+      manager.addServer(serverId, server);
+      manager.addServlet(serverId, new DummyServlet(), createProperties("/mapped", null));
+      int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
+      HttpRequest request = HttpRequest.newBuilder()
+          .uri(URI.create("http://127.0.0.1:" + port + "/unmapped"))
+          .timeout(Duration.ofSeconds(5))
+          .GET()
+          .build();
+
+      HttpResponse<Void> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding());
+      assertEquals(404, response.statusCode());
+    } finally {
+      JettyServerBuilder.destroy(server);
+    }
+  }
+
+  @Test
+  public void testRemoveDeploymentStopsStartedServletHolder() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = JettyServerBuilder.build();
+    String serverId = "remove-holder";
+    String path = "/remove-holder";
+    ServletHolder holder = new ServletHolder(new DummyServlet());
+    try {
+      JettyServerBuilder.start(server);
+      manager.addServer(serverId, server);
+      manager.addServlet(serverId, holder, createProperties(path, null));
+      assertTrue(holder.isStarted());
+      WebAppContext root = server.getContainedBeans(WebAppContext.class).iterator().next();
+
+      manager.removeDeployment(serverId, holder, path);
+
+      assertFalse(holder.isStarted());
+      assertTrue(java.util.Arrays.stream(root.getServletHandler().getServletMappings())
+          .noneMatch(mapping -> java.util.Arrays.asList(mapping.getPathSpecs()).contains(path)));
+      assertTrue(java.util.Arrays.stream(root.getServletHandler().getServlets()).noneMatch(servlet -> servlet == holder));
+    } finally {
+      JettyServerBuilder.destroy(server);
+    }
+  }
+
+  @Test
+  public void testRemoveDeploymentRecursesThroughSecurityHandler() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = new Server();
+    ContextHandlerCollection contexts = new ContextHandlerCollection();
+    WebAppContext target = new WebAppContext();
+    target.setContextPath("/remove-context");
+    contexts.addHandler(target);
+    SecurityHandler security = JettyServerManager.defaultSecurityStub();
+    security.setHandler(contexts);
+    server.setHandler(security);
+    String serverId = "security-context";
+    try {
+      server.start();
+      manager.addServer(serverId, server);
+
+      manager.removeDeployment("/remove-context");
+
+      assertTrue(contexts.getHandlers().isEmpty());
+      assertFalse(target.isStarted());
+    } finally {
+      server.stop();
+      server.destroy();
     }
   }
 
