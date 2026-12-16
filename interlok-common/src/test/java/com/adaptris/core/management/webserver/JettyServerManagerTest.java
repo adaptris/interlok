@@ -1,16 +1,23 @@
 package com.adaptris.core.management.webserver;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
+import java.util.List;
 
 import jakarta.servlet.http.HttpServlet;
 
+import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.server.handler.ContextHandlerCollection;
+import org.eclipse.jetty.server.handler.DefaultHandler;
 import org.eclipse.jetty.ee10.servlet.ServletHolder;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
 
@@ -140,6 +147,73 @@ public class JettyServerManagerTest {
       manager.removeDeployment(key, uri);
     } finally {
       JettyServerBuilder.destroy(server);
+    }
+  }
+
+  @Test
+  public void testAddServletToDirectContextHandlerCollection() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = new Server();
+    ContextHandlerCollection contexts = new ContextHandlerCollection();
+    server.setHandler(contexts);
+    manager.addServer("direct", server);
+    try {
+      server.start();
+      manager.addServlet("direct", new DummyServlet(), createProperties("/direct", null));
+
+      assertSame(contexts, server.getHandler());
+      assertTrue(contexts.getHandlers().stream().anyMatch(handler ->
+          handler instanceof WebAppContext && "/".equals(((WebAppContext) handler).getContextPath())));
+    } finally {
+      server.stop();
+      server.destroy();
+    }
+  }
+
+  @Test
+  public void testAddServletToFirstNestedContextHandlerCollection() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = new Server();
+    DefaultHandler precedingHandler = new DefaultHandler();
+    ContextHandlerCollection first = new ContextHandlerCollection();
+    ContextHandlerCollection second = new ContextHandlerCollection();
+    Handler.Sequence nested = new Handler.Sequence(precedingHandler, first);
+    Handler.Sequence handlers = new Handler.Sequence(nested, second);
+    server.setHandler(handlers);
+    manager.addServer("nested", server);
+    try {
+      server.start();
+      manager.addServlet("nested", new DummyServlet(), createProperties("/nested", null));
+
+      assertSame(handlers, server.getHandler());
+      assertEquals(List.of(nested, second), handlers.getHandlers());
+      assertSame(precedingHandler, nested.getHandlers().get(0));
+      assertEquals(1, first.getHandlers().size());
+      assertTrue(first.getHandlers().get(0) instanceof WebAppContext);
+      assertEquals("/", ((WebAppContext) first.getHandlers().get(0)).getContextPath());
+      assertTrue(second.getHandlers().isEmpty());
+    } finally {
+      server.stop();
+      server.destroy();
+    }
+  }
+
+  @Test
+  public void testAddServletWithoutContextHandlerCollection() throws Exception {
+    for (Handler initial : new Handler[] {null, new DefaultHandler(), new Handler.Sequence(new DefaultHandler())}) {
+      JettyServerManager manager = new JettyServerManager();
+      Server server = new Server();
+      server.setHandler(initial);
+      manager.addServer("no-collection", server);
+      try {
+        server.start();
+        assertThrows(IllegalStateException.class,
+            () -> manager.addServlet("no-collection", new DummyServlet(), createProperties("/fallback", null)));
+        assertSame(initial, server.getHandler());
+      } finally {
+        server.stop();
+        server.destroy();
+      }
     }
   }
   
