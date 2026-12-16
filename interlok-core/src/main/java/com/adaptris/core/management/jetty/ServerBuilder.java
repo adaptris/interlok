@@ -39,73 +39,19 @@ public abstract class ServerBuilder {
   public static final String WEB_SERVER_CONFIG_FILE_NAME_CGF_KEY = "webServerConfigUrl";
   public static final String WEB_SERVER_WEBAPP_URL_CFG_KEY = "webServerWebappUrl";
 
-    protected void addWebappScanner(final Server server, final ContextHandlerCollection contexts) throws Exception {
-        final String webappDir = getConfigItem(WEB_SERVER_WEBAPP_URL_CFG_KEY, "./webapps");
-
-        Deployer deployer = new Deployer() {
-            @Override
-            public void deploy(ContextHandler context) {
-                contexts.addHandler(context);
-                try {
-                    if (!context.isStarted()) {
-                        context.start();
-                    }
-                } catch (Exception e) {
-                    log.error("Failed to start context {}", context.getContextPath(), e);
-                }
-            }
-
-            @Override
-            public void undeploy(ContextHandler context) {
-                try {
-                    context.stop();
-                } catch (Exception e) {
-                    log.warn("Failed to stop context {}", context.getContextPath(), e);
-                }
-                contexts.removeHandler(context);
-            }
-        };
-
-        ContextHandlerFactory factory = (srv, environment, path, configFiles, attributes) -> {
-            String name = path.getFileName().toString();
-            if (name.toLowerCase().endsWith(".war")) {
-                name = name.substring(0, name.length() - 4);
-            }
-            org.eclipse.jetty.ee8.webapp.WebAppContext webapp = new org.eclipse.jetty.ee8.webapp.WebAppContext();
-            webapp.setContextPath("/" + name);
-            webapp.setWar(path.toString());
-            webapp.setExtractWAR(true);
-            return (ContextHandler) webapp.get();
-        };
-
-        Class.forName("org.eclipse.jetty.ee8.webapp.WebAppContext");
-        log.info("Jetty environments: {}", org.eclipse.jetty.util.component.Environment.getAll());
-
-        DeploymentScanner scanner = new DeploymentScanner(server, deployer,
-                (dir, fileName) -> {
-                    String n = fileName.toLowerCase();
-                    boolean root = n.equals("root") || n.startsWith("root.");
-                    boolean deployable = n.endsWith(".war") || n.endsWith(".properties") || n.endsWith(".xml");
-                    return deployable && !root;
-                }, factory);
-        scanner.setEnvironmentsOrder(java.util.List.of("ee8"));
-        scanner.configureEnvironment("ee8");
-        scanner.addWebappsDirectory(Path.of(webappDir));
-    }
-
-    protected void deployUi(final Server server, final ContextHandlerCollection contexts, final String webappDir) {
-        final Path war = Path.of(webappDir, "interlok.war").toAbsolutePath();
-        if (!java.nio.file.Files.exists(war)) {
-            log.warn("{} not found; the Interlok UI will not be deployed", war);
-            return;
-        }
-        final org.eclipse.jetty.ee8.webapp.WebAppContext ui = new org.eclipse.jetty.ee8.webapp.WebAppContext();
-        ui.setContextPath("/interlok");
-        ui.setWar(war.toString());
-        ui.setExtractWAR(true);
-        contexts.addHandler((ContextHandler) ui.get());
-        log.info("Added UI context {} from {}", "/interlok", war);
-    }
+  protected void deployUi(final Server server, final ContextHandlerCollection contexts, final String webappDir) {
+      final Path war = Path.of(webappDir, "interlok.war").toAbsolutePath();
+      if (!java.nio.file.Files.exists(war)) {
+          log.warn("{} not found; the Interlok UI will not be deployed", war);
+          return;
+      }
+      final org.eclipse.jetty.ee8.webapp.WebAppContext ui = new org.eclipse.jetty.ee8.webapp.WebAppContext();
+      ui.setContextPath("/interlok");
+      ui.setWar(war.toString());
+      ui.setExtractWAR(true);
+      contexts.addHandler((ContextHandler) ui.get());
+      log.info("Added UI context {} from {}", "/interlok", war);
+  }
 
   private enum Builder {
     XML() {
