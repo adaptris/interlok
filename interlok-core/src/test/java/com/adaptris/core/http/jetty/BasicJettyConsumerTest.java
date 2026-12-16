@@ -18,7 +18,7 @@ public class BasicJettyConsumerTest {
   @Test
   public void testStopHandlesInvalidServletPath() {
     JettyMessageConsumer consumer = new JettyMessageConsumer();
-    consumer.setPath("{");
+    consumer.withPath("{");
 
     consumer.stop();
 
