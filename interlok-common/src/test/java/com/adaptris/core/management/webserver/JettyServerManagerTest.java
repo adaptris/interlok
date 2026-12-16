@@ -249,6 +249,17 @@ public class JettyServerManagerTest {
   }
 
   @Test
+  public void testRootContextLookupRejectsNonRootWebapp() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    WebAppContext nonRoot = new WebAppContext();
+    nonRoot.setContextPath("/application");
+    Method rootContextFromHandler = JettyServerManager.class.getDeclaredMethod("rootContextFromHandler", Handler.class);
+    rootContextFromHandler.setAccessible(true);
+
+    assertNull(rootContextFromHandler.invoke(manager, nonRoot));
+  }
+
+  @Test
   public void testStartDeploymentRestartsStoppedRootContext() throws Exception {
     JettyServerManager manager = new JettyServerManager();
     Server server = JettyServerBuilder.build();
@@ -298,7 +309,7 @@ public class JettyServerManagerTest {
     Server server = JettyServerBuilder.build();
     String serverId = "remove-holder";
     String path = "/remove-holder";
-    ServletHolder holder = new ServletHolder(new DummyServlet());
+    ServletHolder holder = new ServletHolder("registered", new DummyServlet());
     try {
       JettyServerBuilder.start(server);
       manager.addServer(serverId, server);
@@ -306,12 +317,58 @@ public class JettyServerManagerTest {
       assertTrue(holder.isStarted());
       WebAppContext root = server.getContainedBeans(WebAppContext.class).iterator().next();
 
-      manager.removeDeployment(serverId, holder, path);
+      manager.removeDeployment(serverId, new ServletHolder("different-name", new DummyServlet()), path);
 
       assertFalse(holder.isStarted());
       assertTrue(java.util.Arrays.stream(root.getServletHandler().getServletMappings())
           .noneMatch(mapping -> java.util.Arrays.asList(mapping.getPathSpecs()).contains(path)));
       assertTrue(java.util.Arrays.stream(root.getServletHandler().getServlets()).noneMatch(servlet -> servlet == holder));
+    } finally {
+      JettyServerBuilder.destroy(server);
+    }
+  }
+
+  @Test
+  public void testRemoveDeploymentMatchesHolderByName() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = JettyServerBuilder.build();
+    String serverId = "remove-holder-by-name";
+    ServletHolder installed = new ServletHolder("registered", new DummyServlet());
+    ServletHolder removalReference = new ServletHolder("registered", new DummyServlet());
+    try {
+      JettyServerBuilder.start(server);
+      manager.addServer(serverId, server);
+      manager.addServlet(serverId, installed, createProperties("/installed", null));
+      assertTrue(installed.isStarted());
+
+      manager.removeDeployment(serverId, removalReference, "/not-the-mapping");
+
+      assertFalse(installed.isStarted());
+      assertTrue(java.util.Arrays.stream(server.getContainedBeans(WebAppContext.class).iterator().next()
+          .getServletHandler().getServlets()).noneMatch(servlet -> servlet == installed));
+    } finally {
+      JettyServerBuilder.destroy(server);
+    }
+  }
+
+  @Test
+  public void testRemoveDeploymentMatchesHolderByEquality() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = JettyServerBuilder.build();
+    String serverId = "remove-holder-by-equality";
+    ServletHolder installed = new ServletHolder("registered", new DummyServlet());
+    ServletHolder removalReference = new EqualServletHolder("different-name");
+    try {
+      JettyServerBuilder.start(server);
+      manager.addServer(serverId, server);
+      manager.addServlet(serverId, installed, createProperties("/installed", null));
+      assertTrue(installed.isStarted());
+
+      manager.removeDeployment(serverId, removalReference, "/not-the-mapping");
+
+      assertFalse(installed.isStarted());
+      assertTrue(java.util.Arrays.stream(server.getContainedBeans(WebAppContext.class).iterator().next()
+          .getServletHandler().getServlets()).noneMatch(servlet -> servlet == installed));
     } finally {
       JettyServerBuilder.destroy(server);
     }
@@ -542,5 +599,21 @@ public class JettyServerManagerTest {
   private class DummyServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
+  }
+
+  private class EqualServletHolder extends ServletHolder {
+    EqualServletHolder(String name) {
+      super(name, new DummyServlet());
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      return other instanceof ServletHolder;
+    }
+
+    @Override
+    public int hashCode() {
+      return 1;
+    }
   }
 }
