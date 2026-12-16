@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit;
 import javax.validation.Valid;
 
 import org.eclipse.jetty.security.SecurityHandler;
-import org.eclipse.jetty.webapp.WebAppContext;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
 
 import com.adaptris.annotation.AdapterComponent;
 import com.adaptris.annotation.AdvancedConfig;

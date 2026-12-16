@@ -24,12 +24,34 @@ import org.eclipse.jetty.server.Server;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Path;
+
+import org.eclipse.jetty.deploy.ContextHandlerFactory;
+import org.eclipse.jetty.deploy.Deployer;
+import org.eclipse.jetty.deploy.DeploymentScanner;
+import org.eclipse.jetty.server.handler.ContextHandler;
+import org.eclipse.jetty.server.handler.ContextHandlerCollection;
+
 import com.adaptris.core.management.Constants;
 
 public abstract class ServerBuilder {
   public static final String WEB_SERVER_PORT_CFG_KEY = "webServerPort";
   public static final String WEB_SERVER_CONFIG_FILE_NAME_CGF_KEY = "webServerConfigUrl";
   public static final String WEB_SERVER_WEBAPP_URL_CFG_KEY = "webServerWebappUrl";
+
+  protected void deployUi(final Server server, final ContextHandlerCollection contexts, final String webappDir) {
+      final Path war = Path.of(webappDir, "interlok.war").toAbsolutePath();
+      if (!java.nio.file.Files.exists(war)) {
+          log.warn("{} not found; the Interlok UI will not be deployed", war);
+          return;
+      }
+      final org.eclipse.jetty.ee8.webapp.WebAppContext ui = new org.eclipse.jetty.ee8.webapp.WebAppContext();
+      ui.setContextPath("/interlok");
+      ui.setWar(war.toString());
+      ui.setExtractWAR(true);
+      contexts.addHandler((ContextHandler) ui.get());
+      log.info("Added UI context {} from {}", "/interlok", war);
+  }
 
   private enum Builder {
     XML() {

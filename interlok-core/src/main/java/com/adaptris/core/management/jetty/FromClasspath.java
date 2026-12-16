@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Properties;
 import org.eclipse.jetty.util.resource.Resource;
 import com.adaptris.core.management.webserver.JettyServerManager;
+import org.eclipse.jetty.util.resource.ResourceFactory;
 
 /**
  * Build a jetty server from a failsafe XML configuration
@@ -37,7 +38,7 @@ public final class FromClasspath extends FromXmlConfig {
   protected Resource getJettyConfigResource() throws Exception {
     URL jettyFailsafe = getClass().getClassLoader().getResource(JettyServerManager.DEFAULT_JETTY_XML);
     log.trace("Connecting to configured URL {}", jettyFailsafe.toString());
-    return Resource.newResource(jettyFailsafe);
+    return ResourceFactory.root().newResource(jettyFailsafe.toURI());
   }
 
   @Override

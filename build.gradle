@@ -194,6 +194,11 @@ subprojects { subproject ->
     property 'build.info', buildDetails.buildInfo()
   }
 
+  tasks.register('copyRuntimeLibs', Copy) {
+      from configurations.runtimeClasspath
+      into layout.buildDirectory.dir('runtime-libs')
+  }
+
   jar {
     manifest {
       attributes("Built-By": System.getProperty('user.name'),

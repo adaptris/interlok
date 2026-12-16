@@ -4,6 +4,7 @@ import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 
+import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.http.HttpCompliance;
 import org.eclipse.jetty.server.Connector;
 import org.eclipse.jetty.server.HttpConfiguration;
@@ -12,7 +13,6 @@ import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.server.handler.DefaultHandler;
-import org.eclipse.jetty.server.handler.HandlerCollection;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -25,7 +25,7 @@ public class JettyServerBuilder {
     server.addConnector(createConnector(server));
 
     // Setting up handler collection
-    final HandlerCollection handlerCollection = new HandlerCollection();
+    final Handler.Sequence handlerCollection = new Handler.Sequence();
     final ContextHandlerCollection contextHandlerCollection = new ContextHandlerCollection();
     handlerCollection.addHandler(contextHandlerCollection);
     handlerCollection.addHandler(new DefaultHandler());

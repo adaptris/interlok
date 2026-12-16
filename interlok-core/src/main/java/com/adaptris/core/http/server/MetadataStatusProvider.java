@@ -105,7 +105,7 @@ public class MetadataStatusProvider implements HttpStatusProvider {
    * 
    * <p>
    * Note that for {@link com.adaptris.core.http.jetty.StandardResponseProducer} any values associated with the key will be ignored
-   * as that will use {@link javax.servlet.http.HttpServletResponse#setStatus(int)} method only. This is only included for
+   * as that will use {@link jakarta.servlet.http.HttpServletResponse#setStatus(int)} method only. This is only included for
    * completeness.
    * </p>
    * 

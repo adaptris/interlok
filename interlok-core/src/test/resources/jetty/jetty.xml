@@ -44,13 +44,6 @@
     </Arg>
   </Call>
 
-  <!-- Add the static log -->
-  <Call name="addBean">
-    <Arg>
-      <New class="org.eclipse.jetty.util.log.Log" />
-    </Arg>
-  </Call>
-
   <!-- =========================================================== -->
   <!-- Server Thread Pool                                          -->
   <!-- =========================================================== -->

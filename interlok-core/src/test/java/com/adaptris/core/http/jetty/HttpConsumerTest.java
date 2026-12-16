@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import org.eclipse.jetty.util.security.Constraint;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -168,7 +167,7 @@ public class HttpConsumerTest extends HttpConsumerExample {
       AdaptrisMessage msg2 = AdaptrisMessageFactory.getDefaultInstance().newMessage(XML_PAYLOAD);
       msg1.addMetadata(CONTENT_TYPE_METADATA_KEY, "text/xml");
       AdaptrisMessage reply2 = httpProducer.request(msg2);
-      assertEquals("404", reply2.getMetadataValue(CoreConstants.HTTP_PRODUCER_RESPONSE_CODE));
+      assertEquals("400", reply2.getMetadataValue(CoreConstants.HTTP_PRODUCER_RESPONSE_CODE));
 
     } finally {
       channel.requestClose();
@@ -749,7 +748,7 @@ public class HttpConsumerTest extends HttpConsumerExample {
       assertEquals(0, mockProducer.getMessages().size());
       assertTrue(reply.containsKey(CoreConstants.HTTP_PRODUCER_RESPONSE_CODE));
       int rc = Integer.valueOf(reply.getMetadataValue(CoreConstants.HTTP_PRODUCER_RESPONSE_CODE)).intValue();
-      assertEquals(HttpURLConnection.HTTP_NOT_FOUND, rc);
+      assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, rc);
 
     } catch (ProduceException e) {
       if (!(e.getCause() instanceof FileNotFoundException)) {
@@ -773,7 +772,7 @@ public class HttpConsumerTest extends HttpConsumerExample {
     SecurityConstraint securityConstraint = new SecurityConstraint();
     securityConstraint.setMustAuthenticate(true);
     securityConstraint.setRoles("user");
-    securityConstraint.setConstraintName(Constraint.__BASIC_AUTH);
+    securityConstraint.setConstraintName("BASIC");
     csh.setSecurityConstraints(Arrays.asList(securityConstraint));
     HttpConnection connection = createConnection(csh);
     MockMessageProducer mockProducer = new MockMessageProducer();

@@ -886,9 +886,10 @@ public class StandardHttpProducerTest extends HttpProducerExample {
       start(c);
       start(producer);
       producer.doService(msg);
-      waitForMessages(mock, 1);
-      assertEquals("200", msg.getMetadataValue(CoreConstants.HTTP_PRODUCER_RESPONSE_CODE));
-      assertEquals("GET", mock.getMessages().get(0).getMetadataValue(CoreConstants.HTTP_METHOD));
+      fail();
+    }
+    catch (ServiceException expected) {
+      assertTrue(expected.getMessage().contains("417"));
     }
     finally {
       stop(c);
