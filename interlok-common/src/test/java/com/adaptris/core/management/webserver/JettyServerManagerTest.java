@@ -3,10 +3,17 @@ package com.adaptris.core.management.webserver;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import java.io.InputStream;
+import java.lang.reflect.Method;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.List;
 
@@ -215,6 +222,102 @@ public class JettyServerManagerTest {
         server.destroy();
       }
     }
+  }
+
+  @Test
+  public void testAddServletReportsUnavailableContextCause() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = mock(Server.class);
+    WebAppContext root = mock(WebAppContext.class);
+    Throwable cause = new IllegalStateException("startup failure");
+    when(server.getHandler()).thenReturn(root);
+    when(root.getContextPath()).thenReturn("/");
+    when(root.isStarted()).thenReturn(true);
+    when(root.isAvailable()).thenReturn(false);
+    when(root.getUnavailableException()).thenReturn(cause);
+    manager.addServer("unavailable", server);
+
+    Exception thrown = assertThrows(Exception.class,
+        () -> manager.addServlet("unavailable", new DummyServlet(), createProperties("/test", null)));
+    assertEquals("Jetty root WebAppContext is unavailable", thrown.getMessage());
+    assertSame(cause, thrown.getCause());
+  }
+
+  @Test
+  public void testAddServletReportsContextDidNotStart() throws Exception {
+    JettyServerManager manager = new JettyServerManager();
+    Server server = mock(Server.class);
+    WebAppContext root = mock(WebAppContext.class);
+    when(server.getHandler()).thenReturn(root);
+    when(root.getContextPath()).thenReturn("/");
+    when(root.isStarted()).thenReturn(false);
+    manager.addServer("not-started", server);
+
+    Exception thrown = assertThrows(Exception.class,
+        () -> manager.addServlet("not-started", new DummyServlet(), createProperties("/test", null)));
+    assertEquals("Jetty root WebAppContext did not start", thrown.getMessage());
+    assertNull(thrown.getCause());
+    verify(root).start();
+  }
+
+  @Test
+  public void testFindDefaultDescriptorXml() throws Exception {
+    ClassLoader parent = JettyServerManager.class.getClassLoader();
+    URL fallback = parent.getResource(JettyServerManager.DEFAULT_DESCRIPTOR_XML);
+    assertNotNull(fallback);
+    URL override = new URL("file:/test/jetty-webdefault.xml");
+
+    assertEquals(override, findDescriptorWithResources(override, fallback));
+    assertEquals(fallback, findDescriptorWithResources(null, fallback));
+    assertNull(findDescriptorWithResources(null, null));
+  }
+
+  private URL findDescriptorWithResources(URL override, URL fallback) throws Exception {
+    String managerName = JettyServerManager.class.getName();
+    String classResource = managerName.replace('.', '/') + ".class";
+    ClassLoader parent = JettyServerManager.class.getClassLoader();
+    ClassLoader loader = new ClassLoader(parent) {
+      @Override
+      protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+        if (!managerName.equals(name)) {
+          return super.loadClass(name, resolve);
+        }
+        synchronized (getClassLoadingLock(name)) {
+          Class<?> loaded = findLoadedClass(name);
+          if (loaded == null) {
+            try (InputStream input = parent.getResourceAsStream(classResource)) {
+              if (input == null) {
+                throw new ClassNotFoundException(name);
+              }
+              byte[] bytes = input.readAllBytes();
+              loaded = defineClass(name, bytes, 0, bytes.length);
+            } catch (java.io.IOException e) {
+              throw new ClassNotFoundException(name, e);
+            }
+          }
+          if (resolve) {
+            resolveClass(loaded);
+          }
+          return loaded;
+        }
+      }
+
+      @Override
+      public URL getResource(String name) {
+        if ("jetty-webdefault.xml".equals(name)) {
+          return override;
+        }
+        if (JettyServerManager.DEFAULT_DESCRIPTOR_XML.equals(name)) {
+          return fallback;
+        }
+        return super.getResource(name);
+      }
+    };
+    Class<?> managerClass = loader.loadClass(managerName);
+    Object manager = managerClass.getMethod("getInstance").invoke(null);
+    Method lookup = managerClass.getDeclaredMethod("findDefaultDescriptorXML");
+    lookup.setAccessible(true);
+    return (URL) lookup.invoke(manager);
   }
   
   @Test
