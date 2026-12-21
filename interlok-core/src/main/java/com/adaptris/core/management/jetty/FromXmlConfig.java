@@ -23,7 +23,9 @@ import java.util.Map;
 import java.util.Properties;
 
 import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.util.resource.Resource;
+import org.eclipse.jetty.util.resource.ResourceFactory;
 import org.eclipse.jetty.xml.XmlConfiguration;
 
 import com.adaptris.interlok.util.Args;
@@ -45,15 +47,23 @@ class FromXmlConfig extends ServerBuilder {
     super(initialConfig);
   }
 
-  @Override
-  protected Server build() throws Exception {
-    log.trace("Create Server from XML");
-    final XmlConfiguration xmlConfiguration = new XmlConfiguration(getJettyConfigResource());
-    Map<String, String> configProperties = mergeWithSystemProperties();
-    log.trace("Additional properties for XML Config {}", configProperties);
-    xmlConfiguration.getProperties().putAll(configProperties);
-    return (Server) xmlConfiguration.configure();
-  }
+    @Override
+    protected Server build() throws Exception {
+        log.trace("Create Server from XML");
+        final XmlConfiguration xmlConfiguration = new XmlConfiguration(getJettyConfigResource());
+        Map<String, String> configProperties = mergeWithSystemProperties();
+        log.trace("Additional properties for XML Config {}", configProperties);
+        xmlConfiguration.getProperties().putAll(configProperties);
+        final Server server = (Server) xmlConfiguration.configure();
+        final ContextHandlerCollection contexts =
+                (ContextHandlerCollection) xmlConfiguration.getIdMap().get("Contexts");
+        if (contexts != null) {
+            deployUi(server, contexts, getConfigItem(WEB_SERVER_WEBAPP_URL_CFG_KEY, "./webapps"));
+        } else {
+            log.warn("No 'Contexts' collection found in the Jetty XML; webapps will not be deployed");
+        }
+        return server;
+    }
 
   protected Map<String, String> mergeWithSystemProperties() {
     Map<String, String> result = asMap(getPropertySubset(System.getProperties(), JETTY_PREFIX));
@@ -66,6 +76,6 @@ class FromXmlConfig extends ServerBuilder {
     String jettyConfigUrl = Args.notBlank(getConfigItem(WEB_SERVER_CONFIG_FILE_NAME_CGF_KEY), WEB_SERVER_CONFIG_FILE_NAME_CGF_KEY);
     final URL url = ResourceLocator.toURL(jettyConfigUrl);
     log.trace("Connecting to configured URL {}", url.toString());
-    return Resource.newResource(url);
+    return ResourceFactory.root().newResource(url.toURI());
   }
 }

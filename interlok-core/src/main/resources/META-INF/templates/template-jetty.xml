@@ -49,13 +49,6 @@
     </Arg>
   </Call>
 
-  <!-- Add the static log -->
-  <Call name="addBean">
-    <Arg>
-      <New class="org.eclipse.jetty.util.log.Log" />
-    </Arg>
-  </Call>
-
   <!-- =========================================================== -->
   <!-- Server Thread Pool                                          -->
   <!-- =========================================================== -->
@@ -136,7 +129,7 @@
   <!-- Set handler Collection Structure                            -->
   <!-- =========================================================== -->
   <Set name="handler">
-    <New id="Handlers" class="org.eclipse.jetty.server.handler.HandlerList">
+    <New id="Handlers" class="org.eclipse.jetty.server.Handler$Sequence">
       <Set name="handlers">
         <Array type="org.eclipse.jetty.server.Handler">
           <!-- Uncomment this to enable the legacy API handler if you need it

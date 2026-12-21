@@ -25,37 +25,38 @@ dependencies {
   api "org.apache.commons:commons-pool2"
 
   api "org.slf4j:slf4j-api"
-  api "javax.servlet:javax.servlet-api"
+  api "jakarta.servlet:jakarta.servlet-api"
 
   api "org.eclipse.jetty:jetty-alpn-client"
   api "org.eclipse.jetty:jetty-alpn-java-client"
   api "org.eclipse.jetty:jetty-alpn-server"
   api "org.eclipse.jetty:jetty-alpn-java-server"
-  api "org.eclipse.jetty:jetty-annotations"
   api "org.eclipse.jetty:jetty-client"
   api "org.eclipse.jetty:jetty-deploy"
-  api "org.eclipse.jetty:jetty-http" // implicit dependency
-  api "org.eclipse.jetty:jetty-io" // implicit dependency
-  api "org.eclipse.jetty:jetty-jaspi"
+  api "org.eclipse.jetty:jetty-http"
+  api "org.eclipse.jetty:jetty-io"
   api "org.eclipse.jetty:jetty-jmx"
   api "org.eclipse.jetty:jetty-jndi"
-  api "org.eclipse.jetty:jetty-plus"
-  api "org.eclipse.jetty:jetty-quickstart"
   api "org.eclipse.jetty:jetty-rewrite"
-  api "org.eclipse.jetty:jetty-security" // implicit dependency
-  api "org.eclipse.jetty:jetty-server" // implicit dependency
-  api "org.eclipse.jetty:jetty-servlet"
-  api "org.eclipse.jetty:jetty-servlets"
+  api "org.eclipse.jetty:jetty-security"
+  api "org.eclipse.jetty:jetty-server"
   api "org.eclipse.jetty:jetty-util-ajax"
-  api "org.eclipse.jetty:jetty-util" // implicit dependency
-  api "org.eclipse.jetty:jetty-webapp"
+  api "org.eclipse.jetty:jetty-util"
   api "org.eclipse.jetty:jetty-xml"
-  api "org.eclipse.jetty.http2:http2-hpack" // implicit dependency
-  api "org.eclipse.jetty.http2:http2-common"
-  api "org.eclipse.jetty.http2:http2-server"
-  api "org.eclipse.jetty.http2:http2-client"
-  api "org.eclipse.jetty.websocket:websocket-javax-server"
-  api "org.eclipse.jetty.websocket:websocket-javax-client"
+  api "org.eclipse.jetty.http2:jetty-http2-hpack"
+  api "org.eclipse.jetty.http2:jetty-http2-common"
+  api "org.eclipse.jetty.http2:jetty-http2-server"
+  api "org.eclipse.jetty.http2:jetty-http2-client"
+
+  api "org.eclipse.jetty.ee10:jetty-ee10-servlet"
+  api "org.eclipse.jetty.ee10:jetty-ee10-servlets"
+  api "org.eclipse.jetty.ee10:jetty-ee10-webapp"
+  api "org.eclipse.jetty.ee10:jetty-ee10-annotations"
+  api "org.eclipse.jetty.ee10:jetty-ee10-plus"
+  api "org.eclipse.jetty.ee10:jetty-ee10-quickstart"
+
+  api "org.eclipse.jetty.ee10.websocket:jetty-ee10-websocket-jakarta-server"
+  api "org.eclipse.jetty.ee10.websocket:jetty-ee10-websocket-jakarta-client"
 
   implementation "org.apache.logging.log4j:log4j-api"
   implementation "org.apache.logging.log4j:log4j-core"

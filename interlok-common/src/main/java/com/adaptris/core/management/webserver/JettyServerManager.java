@@ -26,24 +26,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.nio.file.Path;
 
-import javax.servlet.Servlet;
+import java.io.IOException;
 
-import org.eclipse.jetty.security.ConstraintSecurityHandler;
+import jakarta.servlet.Servlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
 import org.eclipse.jetty.security.SecurityHandler;
 import org.eclipse.jetty.server.Handler;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.handler.AbstractHandlerContainer;
 import org.eclipse.jetty.server.handler.ContextHandler;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
-import org.eclipse.jetty.server.handler.HandlerCollection;
-import org.eclipse.jetty.servlet.ServletContextHandler;
-import org.eclipse.jetty.servlet.ServletHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
-import org.eclipse.jetty.servlet.ServletMapping;
-import org.eclipse.jetty.webapp.Configuration;
-import org.eclipse.jetty.webapp.WebAppContext;
-import org.eclipse.jetty.webapp.WebXmlConfiguration;
+import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHandler;
+import org.eclipse.jetty.ee10.servlet.ServletHolder;
+import org.eclipse.jetty.ee10.servlet.ServletMapping;
+import org.eclipse.jetty.ee10.webapp.WebAppContext;
+import org.eclipse.jetty.util.resource.ResourceFactory;
 
 import com.adaptris.interlok.util.Args;
 
@@ -259,7 +263,10 @@ public final class JettyServerManager implements ServerManager {
   @Synchronized("locker")
   public void removeDeployment(String serverId, String contextPath) throws Exception {
     Server server = Args.notNull(getServers().get(serverId), "server");
-    destroyContext(contextPath, server.getHandler());
+    WebAppContext rootWar = findRootContext(server, false);
+    if (rootWar != null) {
+      unmapServlet(rootWar, contextPath);
+    }
   }
 
   /**
@@ -318,10 +325,14 @@ public final class JettyServerManager implements ServerManager {
   @Synchronized("locker")
   public void startDeployment(String serverId, String contextPath) throws Exception {
     Server server = Args.notNull(getServers().get(serverId), "server");
-    if (server.isStarted()) {
-      manageHandler(contextPath, true, server.getHandler());
+    if (!server.isStarted()) {
+      return;
     }
-  }
+    WebAppContext rootWar = findRootContext(server, false);
+    if (rootWar != null && !rootWar.isStarted()) {
+      rootWar.start();
+    }
+    }
 
   @Override
   @Deprecated
@@ -349,7 +360,6 @@ public final class JettyServerManager implements ServerManager {
       if (rootWar != null) {
         unmapServlet(rootWar, contextPath);
       }
-      manageHandler(contextPath, false, server.getHandler());
     }
   }
 
@@ -363,20 +373,33 @@ public final class JettyServerManager implements ServerManager {
   }
 
   private void reconfigureWar(WebAppContext rootWar, ServletHolder servlet, Map<String, Object> props) throws Exception {
-    // Have to stop the WAR before we can reconfigure the security handler, not true if we just want
-    // to add a new servlet; but it's probably good practice to.
-    rootWar.stop();
-    rootWar.setThrowUnavailableOnStartupException(THROW_UNAVAILABLE_ON_START);
+    boolean wasStarted = rootWar.isStarted();
+
+    if (!wasStarted) {
+      rootWar.setThrowUnavailableOnStartupException(THROW_UNAVAILABLE_ON_START);
+      rootWar.setClassLoader(getClass().getClassLoader());
+    }
+
     String pathSpec = (String) props.get(CONTEXT_PATH);
     log.trace("Adding servlet to existing ROOT WebAppContext against {}", pathSpec);
     rootWar.addServlet(servlet, pathSpec);
+
     SecurityHandlerWrapper w = (SecurityHandlerWrapper) props.get(SECURITY_CONSTRAINTS);
     if (w != null) {
       rootWar.setSecurityHandler(w.createSecurityHandler());
     }
-    // It seems that we need to add the class loader to load jetty classes.
-    rootWar.setClassLoader(getClass().getClassLoader());
-    rootWar.start();
+
+    if (!wasStarted) {
+      rootWar.start();
+    }
+
+    if (!rootWar.isStarted() || !rootWar.isAvailable()) {
+      Throwable unavailable = rootWar.getUnavailableException();
+      if (unavailable != null) {
+        throw new Exception("Jetty root WebAppContext is unavailable", unavailable);
+      }
+      throw new Exception("Jetty root WebAppContext did not start");
+    }
   }
 
   private WebAppContext findRootContext(Server server, boolean create) throws Exception {
@@ -385,18 +408,30 @@ public final class JettyServerManager implements ServerManager {
       log.trace("No ROOT WebAppContext, creating one");
       root = new WebAppContext();
       root.setContextPath("/");
+      root.setThrowUnavailableOnStartupException(THROW_UNAVAILABLE_ON_START);
+      root.setClassLoader(getClass().getClassLoader());
       root.setSecurityHandler(defaultSecurityStub());
-      URL defaultsURL = findDefaultDescriptorXML();
-      log.trace("Using default descriptor [{}]", defaultsURL);
-      root.setDefaultsDescriptor(defaultsURL.toString());
-      root.setConfigurations(new Configuration[] { new WebXmlConfiguration() {
-      } });
+
+      // Jetty 12 / EE10 must not load Jetty 10 jakarta.servlet webdefault descriptors.
+      // The EE10 WebAppContext supplies its own Servlet API configuration.
+      // Set a temporary directory as the base resource for the dynamic EE10 WebAppContext.
+      root.setBaseResource(ResourceFactory.root().newResource(Path.of(System.getProperty("java.io.tmpdir"))));
+
+      // Register a catch-all EE10 servlet that sends 404 for paths without an Interlok workflow mapping.
+      root.addServlet(new ServletHolder(new HttpServlet() {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        protected void service(HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+          response.sendError(404, "Not Found");
+        }
+      }), "/*");
+
       ContextHandlerCollection c = firstContextHandler(server.getHandler());
       if (c != null) {
         c.addHandler(root);
       } else {
-        // Well, we could go down a rabbit warren here, but screw it
-        // We make our root the root.
         server.setHandler(root);
       }
     }
@@ -411,7 +446,7 @@ public final class JettyServerManager implements ServerManager {
   // getKnownAuthenticatorFactories()...
   static SecurityHandler defaultSecurityStub() {
     ConstraintSecurityHandler defaultSecurity = new ConstraintSecurityHandler();
-    defaultSecurity.setAuthenticatorFactory((server, context, configuration, identityService, loginService) -> null);
+    defaultSecurity.setAuthenticatorFactory((context, identityService, loginService) -> null);
     return defaultSecurity;
   }
 
@@ -434,8 +469,8 @@ public final class JettyServerManager implements ServerManager {
       if ("/".equals(ctx.getContextPath())) {
         result = ctx;
       }
-    } else if (parent instanceof HandlerCollection) {
-      Handler[] children = ((HandlerCollection) parent).getChildHandlers();
+    } else if (parent instanceof Handler.Collection) {
+      Handler[] children = ((Handler.Collection) parent).getDescendants().toArray(new Handler[0]);
       for (Handler child : children) {
         result = rootContextFromHandler(child);
         if (result != null) {
@@ -453,8 +488,8 @@ public final class JettyServerManager implements ServerManager {
     }
     if (parent instanceof ContextHandlerCollection) {
       result = (ContextHandlerCollection) parent;
-    } else if (parent instanceof HandlerCollection) {
-      Handler[] children = ((HandlerCollection) parent).getChildHandlers();
+    } else if (parent instanceof Handler.Collection) {
+      Handler[] children = ((Handler.Collection) parent).getDescendants().toArray(new Handler[0]);;
       for (Handler child : children) {
         result = firstContextHandler(child);
         if (result != null) {
@@ -471,45 +506,81 @@ public final class JettyServerManager implements ServerManager {
     List<ServletMapping> mappingsToKeep = new ArrayList<>();
     ServletHandler handler = webAppContext.getServletHandler();
     Set<String> names = new HashSet<>();
-    debugLogging("{}: Current Mappings: {}", webAppContext.getWar(), Arrays.asList(handler.getServletMappings()));
-    debugLogging("{}: Current Servlets: {}", webAppContext.getWar(), Arrays.asList(handler.getServlets()));
+
+    for (ServletMapping mapping : handler.getServletMappings()) {
+      boolean removeMapping = Arrays.asList(mapping.getPathSpecs()).contains(pathSpec);
+      if (removeMapping) {
+        names.add(mapping.getServletName());
+      } else if (!names.contains(mapping.getServletName())) {
+        mappingsToKeep.add(mapping);
+      }
+    }
+
     for (ServletHolder holder : handler.getServlets()) {
-      if (toRemove.equals(holder)) {
-        names.add(holder.getName());
+      boolean removeHolder = names.contains(holder.getName())
+          || (toRemove != null && toRemove.getName().equals(holder.getName()))
+          || toRemove.equals(holder);
+      if (removeHolder) {
+        if (holder.isStarted()) {
+          holder.stop();
+        }
       } else {
         servletsToKeep.add(holder);
       }
     }
-    for (ServletMapping mapping : handler.getServletMappings()) {
-      if (!names.contains(mapping.getServletName())) {
-        mappingsToKeep.add(mapping);
-      }
+
+    boolean wasStarted = webAppContext.isStarted();
+    if (wasStarted) {
+      webAppContext.stop();
     }
-    debugLogging("{}: Mappings Kept: {}", webAppContext.getWar(), mappingsToKeep);
-    debugLogging("{}: Servlets Kept: {}", webAppContext.getWar(), servletsToKeep);
+
     handler.setServletMappings(mappingsToKeep.toArray(new ServletMapping[0]));
     handler.setServlets(servletsToKeep.toArray(new ServletHolder[0]));
-  }
 
-  private void unmapServlet(WebAppContext webAppContext, String contextPath) throws Exception {
-    log.trace("{}: Unmapping servlet against {}", webAppContext.getWar(), contextPath);
-    ServletHandler handler = webAppContext.getServletHandler();
-    List<ServletMapping> mappings = new ArrayList<>();
-    debugLogging("{}: Current Mappings: {}", webAppContext.getWar(), Arrays.asList(handler.getServletMappings()));
-    for (ServletMapping mapping : handler.getServletMappings()) {
-      List<String> pathSpecs = Arrays.asList(mapping.getPathSpecs());
-      if (!pathSpecs.contains(contextPath)) {
-        mappings.add(mapping);
-      }
+    if (wasStarted) {
+      webAppContext.start();
     }
-    debugLogging("{}: Mappings Kept: {}", webAppContext.getWar(), mappings);
-    handler.setServletMappings(mappings.toArray(new ServletMapping[0]));
-  }
+    }
+
+      private void unmapServlet(WebAppContext webAppContext, String contextPath) throws Exception {
+        log.trace("{}: Unmapping servlet against {}", webAppContext.getWar(), contextPath);
+        ServletHandler handler = webAppContext.getServletHandler();
+        List<ServletMapping> mappingsToKeep = new ArrayList<>();
+        List<ServletHolder> servletsToKeep = new ArrayList<>();
+        Set<String> namesToRemove = new HashSet<>();
+
+        for (ServletMapping mapping : handler.getServletMappings()) {
+          List<String> pathSpecs = Arrays.asList(mapping.getPathSpecs());
+          if (pathSpecs.contains(contextPath)) {
+            namesToRemove.add(mapping.getServletName());
+          } else {
+            mappingsToKeep.add(mapping);
+          }
+        }
+
+        for (ServletHolder holder : handler.getServlets()) {
+          if (!namesToRemove.contains(holder.getName())) {
+            servletsToKeep.add(holder);
+          } else if (holder.isStarted()) {
+            holder.stop();
+          }
+        }
+
+        boolean wasStarted = webAppContext.isStarted();
+        if (wasStarted) {
+          webAppContext.stop();
+        }
+        handler.setServletMappings(mappingsToKeep.toArray(new ServletMapping[0]));
+        handler.setServlets(servletsToKeep.toArray(new ServletHolder[0]));
+        if (wasStarted) {
+          webAppContext.start();
+        }
+      }
 
   private boolean destroyContext(String contextPath, Handler handler) throws Exception {
-    if (handler instanceof HandlerCollection) {
-      HandlerCollection hc = (HandlerCollection) handler;
-      Handler[] childHandlers = hc.getChildHandlers();
+    if (handler instanceof Handler.Collection) {
+      Handler.Collection hc = (Handler.Collection) handler;
+      Handler[] childHandlers = hc.getDescendants().toArray(new Handler[0]);
       for (Handler childHandler : childHandlers) {
         boolean contextDestroyed = destroyContext(contextPath, childHandler);
         if (contextDestroyed) {
@@ -518,7 +589,7 @@ public final class JettyServerManager implements ServerManager {
       }
     } else if (handler instanceof SecurityHandler) {
       SecurityHandler sh = (SecurityHandler) handler;
-      Handler[] childHandlers = sh.getChildHandlersByClass(HandlerCollection.class);
+      Handler[] childHandlers = sh.getDescendants(Handler.Collection.class).toArray(new Handler[0]);
       for (Handler childHandler : childHandlers) {
         destroyContext(contextPath, childHandler);
       }
@@ -549,7 +620,7 @@ public final class JettyServerManager implements ServerManager {
     }
   }
 
-  private void removeQuietly(HandlerCollection parent, Handler child) {
+  private void removeQuietly(Handler.Collection parent, Handler child) {
     try {
       parent.removeHandler(child);
     } catch (Exception e) {
@@ -571,7 +642,7 @@ public final class JettyServerManager implements ServerManager {
     }
     if (handler instanceof AbstractHandlerContainer) {
       AbstractHandlerContainer ahc = (AbstractHandlerContainer) handler;
-      Handler[] childHandlers = ahc.getChildHandlers();
+      Handler[] childHandlers = ahc.getDescendants().toArray(new Handler[0]);
       for (Handler childHandler : childHandlers) {
         manageHandler(contextPath, start, childHandler);
       }

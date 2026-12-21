@@ -9,11 +9,11 @@ import javax.validation.constraints.NotNull;
 
 import org.apache.commons.lang3.ObjectUtils;
 import org.eclipse.jetty.security.Authenticator;
-import org.eclipse.jetty.security.ConstraintMapping;
-import org.eclipse.jetty.security.ConstraintSecurityHandler;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintMapping;
+import org.eclipse.jetty.ee10.servlet.security.ConstraintSecurityHandler;
 import org.eclipse.jetty.security.LoginService;
 import org.eclipse.jetty.security.SecurityHandler;
-import org.eclipse.jetty.util.security.Constraint;
+import org.eclipse.jetty.security.Constraint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -67,10 +67,19 @@ public class ConfigurableSecurityHandler implements SecurityHandlerWrapper {
     log.debug("Created configurable security handler with [{}][{}]", authenticator, loginService);
     
     for(SecurityConstraint securityConstraint : this.getSecurityConstraints()) {
-      Constraint constraint = new Constraint();
-      constraint.setName(securityConstraint.constraintName());
-      constraint.setRoles(asArray(securityConstraint.getRoles()));
-      constraint.setAuthenticate(securityConstraint.isMustAuthenticate());
+      String[] roles = asArray(securityConstraint.getRoles());
+      Constraint constraint;
+      if (securityConstraint.isMustAuthenticate()) {
+        constraint = Constraint.from(
+            securityConstraint.constraintName(),
+            Constraint.Authorization.SPECIFIC_ROLE,
+            roles);
+        for (String role : roles) {
+          securityHandler.addKnownRole(role);
+        }
+      } else {
+        constraint = Constraint.ALLOWED;
+      }
       
       for(String path : securityConstraint.getPaths()) {
         ConstraintMapping constraintMapping = new ConstraintMapping();
