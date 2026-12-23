@@ -36,8 +36,8 @@ import lombok.Setter;
 import org.apache.commons.lang3.BooleanUtils;
 
 import jakarta.servlet.http.HttpServletResponse;
-import javax.validation.Valid;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * @author lchan

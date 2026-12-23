@@ -118,6 +118,18 @@
     <packageUrl regex="true">^pkg:maven/com\.thoughtworks\.xstream/xstream@.*$</packageUrl>
     <cve>CVE-2022-40151</cve>
     <cve>CVE-2022-40152</cve>
+  </suppress>
+  <suppress>
+    <notes><![CDATA[
+    file name: xstream-1.4.21.jar
+    INTERLOK TEMPORARY SUPPRESSION: CVE-2026-154293 and CVE-2026-154294 currently have no patched XStream
+    release available on Maven Central (1.4.21 is latest). Follow upstream status and remove this suppression
+    as soon as a fixed XStream version is published.
+    Follow-up: https://github.com/x-stream/xstream
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/com\.thoughtworks\.xstream/xstream@1\.4\.21$</packageUrl>
+    <cve>CVE-2026-154293</cve>
+    <cve>CVE-2026-154294</cve>
     <cve>CVE-2022-40153</cve>
     <cve>CVE-2022-40154</cve>
     <cve>CVE-2022-40155</cve>
@@ -287,34 +299,7 @@
     <cve>CVE-2026-40975</cve>
     <cve>CVE-2026-40977</cve>
   </suppress>
-  <suppress>
-    <notes><![CDATA[
-    CVE-2025-1948: False positive for Jetty 10.x. CVE-2025-1948 only affects Jetty versions 12.0.0 to 12.0.16.
-	CVE-2024-6763: MEDIUM - URI parsing of invalid authority. Impact is limited to direct use of HttpURI class;
-	  Jetty's internal usage is not vulnerable. We are on Jetty 10.0.26 (10.0.x is EOL); full fix requires Jetty 12.x.
-	CVE-2025-11143: LOW - Differential URI parsing. Patches for 10.0.x are only available via TuxCare/HeroDevs (commercial).
-	  Remediation requires a major Jetty upgrade from 10.x to 12.x, which is not possible yet.
-	CVE-2026-5795: Remediation also requires a Jetty 12.x upgrade, which is currently not viable.
-	CVE-2026-2332: HIGH - HTTP Request Smuggling via Chunked Extension Quoted-String Parsing.
-	  No patch available for Jetty 10.0.x (EOL). Fix requires upgrade to Jetty 12.1.7+, which is not viable yet.
-	  10.0.26 is the newest public Jetty 10.x release on Maven Central.
-	Advisories: https://github.com/jetty/jetty.project/security/advisories
-	Accepted risk: URI parsing differences, request smuggling and JASPI access-control bypass remain.
-    ]]></notes>
-    <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty(\.http2|\.websocket)?/.+@10\.0\.26$</packageUrl>
-    <cve>CVE-2025-1948</cve>
-	<cve>CVE-2024-6763</cve>
-	<cve>CVE-2025-11143</cve>
-	<cve>CVE-2026-5795</cve>
-	<cve>CVE-2026-2332</cve>
-  </suppress>
-  <suppress>
-    <notes><![CDATA[
-    CVE-2023-36479: False positive, This issue was patched in version 10.0.16
-    ]]></notes>
-	<packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-servlets@.*$</packageUrl>
-    <cve>CVE-2023-36479</cve>
-  </suppress>  
+  
   <suppress>
     <notes><![CDATA[
     We are on latest xstream; I think these are false positives as the vulnerabilities were patched in version 1.4.17.
@@ -353,114 +338,11 @@
   <suppress>
     <notes><![CDATA[
       file name: spring-boot-loader-2.7.18.jar
-      We are pinned to Spring Boot 2.7.x on Java 17. There is no newer 2.7.x release in Maven Central,
-      so these CVEs cannot be remediated by an in-line version bump at the moment.
-    ]]></notes>
-    <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-loader@2\.7\.18$</packageUrl>
-    <cve>CVE-2026-40972</cve>
-    <cve>CVE-2026-40973</cve>
-    <cve>CVE-2026-40974</cve>
-    <cve>CVE-2026-40975</cve>
-    <cve>CVE-2026-40977</cve>
-  </suppress>
-  <suppress>
-    <notes><![CDATA[
-      file name: spring-boot-loader-2.7.18.jar
       Spring Boot 2.7.18 is the latest compatible release on the current Java 17 line. A newer Java
       version is planned, but until that broader upgrade is complete we are suppressing this finding.
     ]]></notes>
     <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-loader@2\.7\.18$</packageUrl>
     <cve>CVE-2026-41001</cve>
-  </suppress>
-  <suppress>
-    <notes><![CDATA[
-      file name: jetty-http-10.0.26.jar and jetty-server-10.0.26.jar
-      CVE-2026-19203: HTTP/1.1 chunked request smuggling; CVE-2026-19204: WebSocket allocation DoS.
-      CVE-2026-12611: HTTP/2 blocking-write DoS, affecting Jetty 10.0.0 through 10.0.31.
-      Advisory: https://github.com/jetty/jetty.project/security/advisories/GHSA-gpg9-4257-cfm3
-      Jetty 10.0.26 is the newest public 10.x release in Maven Central. No public minor/patch
-      fix is available; migration to a maintained major is outside this remediation's scope.
-      These are accepted request-smuggling and denial-of-service risks, not fixes.
-    ]]></notes>
-    <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/(jetty-http|jetty-server)@10\.0\.26$</packageUrl>
-    <cve>CVE-2026-19203</cve>
-    <cve>CVE-2026-12611</cve>
-    <cve>CVE-2026-19204</cve>
-  </suppress>
-  <suppress>
-    <notes><![CDATA[
-      CVE-2026-12611 affects Jetty 10.0.0 through 10.0.31: HTTP/2 reset/GOAWAY races can
-      permanently block server writes and exhaust request threads.
-      Advisory: https://github.com/jetty/jetty.project/security/advisories/GHSA-gpg9-4257-cfm3
-      Maven Central stops at 10.0.26. No public same-major fix exists; migration to a
-      maintained major is outside scope. HTTP/2 denial of service remains an accepted risk.
-    ]]></notes>
-    <packageUrl>pkg:maven/org.eclipse.jetty.http2/http2-common@10.0.26</packageUrl>
-    <cve>CVE-2026-12611</cve>
-  </suppress>
-  <suppress>
-    <notes><![CDATA[
-      CVE-2026-18661 affects jetty-annotations 10.0.0 through 10.0.32: descriptor constraints
-      can incorrectly suppress @ServletSecurity on other servlet URL mappings.
-      Advisory: https://github.com/jetty/jetty.project/security/advisories/GHSA-v6xf-996f-c35f
-      Maven Central stops at 10.0.26. No public same-major fix exists; a maintained major
-      upgrade is prohibited in this remediation. Alternate servlet mappings remain at risk
-      of unauthenticated access; explicitly constrain every mapping in deployment descriptors.
-    ]]></notes>
-    <packageUrl>pkg:maven/org.eclipse.jetty/jetty-annotations@10.0.26</packageUrl>
-    <cve>CVE-2026-18661</cve>
-  </suppress>
-  <suppress>
-    <notes><![CDATA[
-      CVE-2026-76184 and CVE-2026-77711 affect jetty-client 10.0.0 through 10.0.32.
-      Redirect normalization can disclose Authorization credentials to another same-origin
-      application, and a server's 407 response can disclose forward-proxy credentials.
-      Advisories:
-      https://github.com/jetty/jetty.project/security/advisories/GHSA-qfr2-43g5-g768
-      https://github.com/jetty/jetty.project/security/advisories/GHSA-r2c5-3p8g-wpvw
-      Maven Central stops at 10.0.26. No public minor/patch fix exists; migration to a maintained
-      major is outside scope. Credential disclosure remains an accepted risk, not remediated.
-    ]]></notes>
-    <packageUrl>pkg:maven/org.eclipse.jetty/jetty-client@10.0.26</packageUrl>
-    <cve>CVE-2026-76184</cve>
-    <cve>CVE-2026-77711</cve>
-  </suppress>
-  <suppress>
-    <notes><![CDATA[
-      CVE-2026-18659, CVE-2026-18662 and CVE-2026-19864 affect jetty-security 10.0.0 through
-      10.0.32: http-method-omission constraint bypass/incorrect combination, and plaintext
-      credentials in persisted authenticated sessions.
-      Advisories:
-      https://github.com/jetty/jetty.project/security/advisories/GHSA-53x7-f9fc-h7qr
-      https://github.com/jetty/jetty.project/security/advisories/GHSA-phjh-v7c6-g7mv
-      https://github.com/jetty/jetty.project/security/advisories/GHSA-q6wx-j9wr-fj7f
-      Maven Central stops at 10.0.26. No public minor/patch fix exists; migration to a maintained
-      major is outside scope. Access-control bypass and stored credential disclosure remain
-      accepted risks; protect session storage and review servlet method constraints.
-    ]]></notes>
-    <packageUrl>pkg:maven/org.eclipse.jetty/jetty-security@10.0.26</packageUrl>
-    <cve>CVE-2026-18659</cve>
-    <cve>CVE-2026-18662</cve>
-    <cve>CVE-2026-19864</cve>
-  </suppress>
-  <suppress>
-    <notes><![CDATA[
-      CVE-2026-6790: Affects Jetty 10.0.26 and all versions in the 10.0.x line. Jetty 10.x is EOL and
-      no patch is available for this version branch. Remediation requires a major version upgrade to
-      Jetty 11.x or 12.x, which is outside the current Java 17 / Jetty 10 constraints. Jetty 10.0.26
-      is the final Jetty 10.x release published to Maven Central.
-    ]]></notes>
-    <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty(\.http2|\.websocket)?/.+@10\.0\.[0-9]+$</packageUrl>
-    <cve>CVE-2026-6790</cve>
-  </suppress>
-  <suppress>
-    <notes><![CDATA[
-      CVE-2026-10050: Affects Jetty 10.0.x (EOL). No patched release exists in the Jetty 10.x line;
-      10.0.26 is the final Jetty 10.x release on Maven Central. Remediation requires upgrading to
-      Jetty 12.x which is outside the current Java 17 / Jetty 10 constraints.
-    ]]></notes>
-    <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty(\.http2|\.websocket)?/.+@10\.0\.[0-9]+$</packageUrl>
-    <cve>CVE-2026-10050</cve>
   </suppress>
   <suppress>
     <notes><![CDATA[
