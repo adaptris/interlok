@@ -21,10 +21,10 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Vector;
 
-import javax.activation.DataSource;
-import javax.mail.MessagingException;
-import javax.mail.internet.MimeBodyPart;
-import javax.mail.internet.MimeMultipart;
+import jakarta.activation.DataSource;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMultipart;
 
 /**
  * Allows you to iterate over a multipart returning each part as a {@code MimeBodyPart}.

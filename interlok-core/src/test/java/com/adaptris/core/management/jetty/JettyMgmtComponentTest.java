@@ -3,6 +3,7 @@ package com.adaptris.core.management.jetty;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -70,7 +71,7 @@ public class JettyMgmtComponentTest {
           .filter(context -> "/sample".equals(context.getContextPath()))
           .findFirst()
           .orElseThrow();
-      assertEquals(war.toString(), deployed.getWar());
+      assertEquals(war.toFile().getCanonicalPath(), new File(deployed.getWar()).getCanonicalPath());
       assertTrue(deployed.isExtractWAR());
 
       Files.delete(war);
